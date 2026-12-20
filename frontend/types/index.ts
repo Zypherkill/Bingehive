@@ -64,9 +64,10 @@ export interface StreamingLink {
 }
 
 export interface TopAnimeEntry {
+	anime_id: number;
 	title: string;
 	title_en: string | null;
-	avg_rating: number;
+	rating: number;
 	image_url: string | null;
 }
 

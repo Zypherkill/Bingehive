@@ -13,7 +13,7 @@ from core.supabase import supabase
 class TopAnimeResponse(BaseModel):
     title: str
     title_en: str | None
-    avg_rating: float
+    rating: float
     image_url: str | None
 
     class Config:
@@ -90,12 +90,12 @@ async def upload_avatar(file: UploadFile = File(...), db: Session = Depends(get_
     return current_user
 
 @router.get("/{user_id}/myTopAnime", response_model=list[TopAnimeResponse])
-async def get_my_top_anime(user_id: str, db: Session = Depends(get_db)):
+async def get_my_top_anime(user_id: uuid.UUID, db: Session = Depends(get_db)):
     my_top_anime = db.query(
         Anime.title,
         Anime.title_en,
         Anime.image_url,
-        func.round(UserAnimeData.rating, 2).label("avg_rating")
+        func.round(UserAnimeData.rating, 2).label("rating")
     ).join(
         UserAnimeData, Anime.id == UserAnimeData.anime_id
     ).filter(
