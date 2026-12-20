@@ -18,7 +18,7 @@ class AddAnimeRequest(BaseModel):
 class TopAnimeResponse(BaseModel):
     title: str
     title_en: str | None
-    avg_rating: float
+    rating: float
     image_url: str | None
 
     class Config:
@@ -251,7 +251,7 @@ async def add_custom_anime(request: AddCustomAnimeRequest, db: Session = Depends
     return entry
 
 @router.get("/topAnime", response_model=list[TopAnimeResponse])
-async def get_top_anime(db: Session = Depends(get_db)):
+async def get_top_anime(db: Session = Depends(get_db), current_user=Depends(get_current_user)):
     rating_subquery = db.query(
         UserAnimeData.anime_id,
         func.avg(UserAnimeData.rating).label("avg_rating"),
@@ -259,10 +259,11 @@ async def get_top_anime(db: Session = Depends(get_db)):
     ).group_by(UserAnimeData.anime_id).subquery()
     
     top_anime = db.query(
+        Anime.id,
         Anime.title,
         Anime.title_en,
         Anime.image_url,
-        func.round(rating_subquery.c.avg_rating, 2).label("avg_rating")
+        func.round(rating_subquery.c.avg_rating, 2).label("rating")
     ).join(
         rating_subquery, Anime.id == rating_subquery.c.anime_id
     ).filter(

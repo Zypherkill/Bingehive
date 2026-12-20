@@ -20,6 +20,8 @@ const TopAnimePage = () => {
 	const [myTopAnime, setMyTopAnime] = useState<TopAnimeEntry[]>([]);
 	const [isLoading, setIsLoading] = useState(true);
 
+	console.log('top', topAnime, 'mine', myTopAnime);
+
 	useEffect(() => {
 		if (!token || !user?.id) return;
 		Promise.allSettled([getTopAnime(), getMyTopAnime(user.id)]).then(
@@ -123,7 +125,7 @@ const TopAnimePage = () => {
 											{topAnime.map((anime, index) => (
 												<SwiperSlide
 													className='w-auto'
-													key={`${anime.title}-${index}`}>
+													key={`${anime.anime_id}-${index}`}>
 													<motion.div
 														className='relative w-[120px] sm:w-[145px] md:w-[170px]'
 														initial={{
@@ -173,7 +175,7 @@ const TopAnimePage = () => {
 																	color: 'var(--color-accent-warning)',
 																}}>
 																⭐{' '}
-																{anime.avg_rating.toFixed(
+																{anime.rating.toFixed(
 																	2,
 																)}
 															</p>
@@ -233,7 +235,7 @@ const TopAnimePage = () => {
 											{myTopAnime.map((anime, index) => (
 												<SwiperSlide
 													className='w-auto'
-													key={`${anime.title}-${index}`}>
+													key={`${anime.anime_id}-${index}`}>
 													<motion.div
 														className='relative w-[120px] sm:w-[145px] md:w-[170px]'
 														initial={{
@@ -283,7 +285,7 @@ const TopAnimePage = () => {
 																	color: 'var(--color-accent-warning)',
 																}}>
 																⭐{' '}
-																{anime.avg_rating.toFixed(
+																{anime.rating.toFixed(
 																	2,
 																)}
 															</p>
