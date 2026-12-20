@@ -63,6 +63,13 @@ export interface StreamingLink {
 	type: string;
 }
 
+export interface TopAnimeEntry {
+	title: string;
+	title_en: string | null;
+	avg_rating: number;
+	image_url: string | null;
+}
+
 export type LibraryStatus =
 	| 'watching'
 	| 'completed'

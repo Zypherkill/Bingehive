@@ -56,7 +56,7 @@ export const NavBar = () => {
 							color: 'var(--color-primary)',
 							borderColor: 'var(--color-primary)',
 						}}>
-						Search
+						Explore
 					</Link>
 
 					<Link
@@ -67,6 +67,16 @@ export const NavBar = () => {
 							borderColor: 'var(--color-primary)',
 						}}>
 						Add
+					</Link>
+
+					<Link
+						href='/top'
+						className={`${isActive('/top') ? 'font-bold border-b-2 pb-1' : ''}`}
+						style={{
+							color: 'var(--color-primary)',
+							borderColor: 'var(--color-primary)',
+						}}>
+						Favorites
 					</Link>
 				</ul>
 				<div className='flex justify-end items-center gap-4'>
