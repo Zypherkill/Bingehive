@@ -29,6 +29,8 @@ frontend/
 │   │   └── page.tsx          # Anime search
 │   ├── add/
 │   │   └── page.tsx          # Add custom anime
+│   ├── top/
+│   │   └── page.tsx          # Top 10 ranked anime
 │   └── settings/
 │       └── page.tsx          # User settings
 ├── components/
@@ -81,6 +83,12 @@ Form for adding a custom anime that isn't in the MAL database:
 - Title (required)
 - Total episodes (optional)
 - Cover art URL (optional, must be a valid image URL ending in jpg/png/webp/gif over https)
+
+### Top (`/top`)
+- Shows both shared and personal top 10 by average rating
+- Shared top list requires at least two ratings per anime
+- Each list is displayed as a swipeable carousel
+- Displays rank, title, cover, and average score
 
 ### Settings (`/settings`)
 - Upload profile picture (stored in Supabase Storage)

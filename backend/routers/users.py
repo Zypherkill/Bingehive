@@ -1,13 +1,23 @@
 import uuid
 from database import get_db
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
-from models import User
+from models import User, Anime, UserAnimeData
 from sqlalchemy.orm import Session
+from sqlalchemy import func
 from pydantic import BaseModel
 from core.dependencies import get_current_user
 from core.security import verify_password, hash_password
 from user_schema import UserResponse
 from core.supabase import supabase
+
+class TopAnimeResponse(BaseModel):
+    title: str
+    title_en: str | None
+    avg_rating: float
+    image_url: str | None
+
+    class Config:
+        from_attributes = True
 
 class UpdateEmailRequest(BaseModel):
     new_email: str
@@ -78,3 +88,22 @@ async def upload_avatar(file: UploadFile = File(...), db: Session = Depends(get_
     db.commit()
     db.refresh(current_user)
     return current_user
+
+@router.get("/{user_id}/myTopAnime", response_model=list[TopAnimeResponse])
+async def get_my_top_anime(user_id: str, db: Session = Depends(get_db)):
+    my_top_anime = db.query(
+        Anime.title,
+        Anime.title_en,
+        Anime.image_url,
+        func.round(UserAnimeData.rating, 2).label("avg_rating")
+    ).join(
+        UserAnimeData, Anime.id == UserAnimeData.anime_id
+    ).filter(
+        UserAnimeData.user_id == user_id,
+        UserAnimeData.rating.isnot(None)
+    ).order_by(
+        UserAnimeData.rating.desc(),
+        Anime.title.asc()
+    ).limit(10).all()
+    
+    return my_top_anime

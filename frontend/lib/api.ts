@@ -1,5 +1,13 @@
 import { useAuthStore } from '@/store/authStore';
-import { Anime, LibraryEntryFull, LibraryStatus, StreamingLink, User, UserAnimeData } from '../types';
+import {
+	Anime,
+	LibraryEntryFull,
+	LibraryStatus,
+	StreamingLink,
+	TopAnimeEntry,
+	User,
+	UserAnimeData,
+} from '../types';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000';
 
@@ -163,6 +171,14 @@ function swapWatching(
 	}).then(handleResponse);
 }
 
+function getTopAnime(): Promise<TopAnimeEntry[]> {
+	return fetch(`${API_URL}/library/topAnime`, {
+		headers: authHeaders(),
+	}).then(handleResponse);
+}
+
+
+
 //User data management
 
 function updateUserData(
@@ -218,6 +234,12 @@ function uploadAvatar(file: File): Promise<{ avatarUrl: string }> {
 	}).then(handleResponse);
 }
 
+function getMyTopAnime(userId: string): Promise<TopAnimeEntry[]> {
+	return fetch(`${API_URL}/users/${userId}/myTopAnime`, {
+		headers: authHeaders(),
+	}).then(handleResponse);
+}
+
 export {
 	API_URL,
 	getToken,
@@ -241,4 +263,6 @@ export {
 	updateEmail,
 	updatePassword,
 	uploadAvatar,
+	getTopAnime,
+	getMyTopAnime,
 };

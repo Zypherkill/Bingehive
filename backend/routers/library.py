@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import func
 from routers import anime
 from sqlalchemy.orm import Session
 from database import get_db
@@ -14,7 +15,14 @@ router = APIRouter(prefix="/library",tags=["library"])
 class AddAnimeRequest(BaseModel):
     mal_id: int
 
+class TopAnimeResponse(BaseModel):
+    title: str
+    title_en: str | None
+    avg_rating: float
+    image_url: str | None
 
+    class Config:
+        from_attributes = True
 
 @router.post("/add")
 async def add_anime(request: AddAnimeRequest, db: Session = Depends(get_db), current_user=Depends(get_current_user)):
@@ -157,6 +165,9 @@ class UserDataRequest(BaseModel):
 
 @router.patch("/{anime_id}/userdata")
 async def update_user_data(anime_id: int, request: UserDataRequest, db: Session = Depends(get_db), current_user=Depends(get_current_user)):
+    if request.rating is not None and (request.rating < 0.5 or request.rating > 10.0):
+        raise HTTPException(status_code=400, detail=f"Rating must be between 0.5 and 10.0, got {round(request.rating, 1)}")
+    
     entry = db.query(LibraryEntry).filter(LibraryEntry.anime_id == anime_id).first()
     if not entry:
         raise HTTPException(status_code=404, detail="Anime not found in the library")
@@ -174,8 +185,6 @@ async def update_user_data(anime_id: int, request: UserDataRequest, db: Session 
             user_data.rating = request.rating
         if request.notes is not None:
             user_data.notes = request.notes
-        if request.rating is not None and (request.rating < 0.1 or request.rating > 10.0):
-            raise HTTPException(status_code=400, detail=f"Rating must be between 0.1 and 10.0, got {round(request.rating, 1)}")
     db.commit()
     db.refresh(user_data)
     await manager.broadcast({"type": "userdata_changed", "anime_id": anime_id})
@@ -240,3 +249,27 @@ async def add_custom_anime(request: AddCustomAnimeRequest, db: Session = Depends
     db.refresh(entry)
     await manager.broadcast({"type": "anime_added", "anime_id": custom_id})
     return entry
+
+@router.get("/topAnime", response_model=list[TopAnimeResponse])
+async def get_top_anime(db: Session = Depends(get_db)):
+    rating_subquery = db.query(
+        UserAnimeData.anime_id,
+        func.avg(UserAnimeData.rating).label("avg_rating"),
+        func.count(UserAnimeData.rating).label("rating_count")
+    ).group_by(UserAnimeData.anime_id).subquery()
+    
+    top_anime = db.query(
+        Anime.title,
+        Anime.title_en,
+        Anime.image_url,
+        func.round(rating_subquery.c.avg_rating, 2).label("avg_rating")
+    ).join(
+        rating_subquery, Anime.id == rating_subquery.c.anime_id
+    ).filter(
+        rating_subquery.c.rating_count >= 2
+    ).order_by(
+        func.round(rating_subquery.c.avg_rating, 2).desc(),
+        Anime.title.asc()
+    ).limit(10).all()
+    
+    return top_anime
