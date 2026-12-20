@@ -88,7 +88,6 @@ async def upload_avatar(file: UploadFile = File(...), db: Session = Depends(get_
     db.commit()
     db.refresh(current_user)
     return current_user
-#
 
 @router.get("/{user_id}/myTopAnime", response_model=list[TopAnimeResponse])
 async def get_my_top_anime(user_id: uuid.UUID, db: Session = Depends(get_db)):
