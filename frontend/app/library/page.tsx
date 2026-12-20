@@ -18,6 +18,7 @@ import {
 	handleDeleteClick,
 	handleRandomize,
 } from '@/lib/handleFunctions';
+import { AnimeCard } from '@/components/AnimeCard';
 
 const Library = () => {
 	const { token } = useAuthStore();
@@ -355,46 +356,30 @@ const Library = () => {
 						<div className='flex flex-col items-center'>
 							<div className='grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4 py-6 max-w-7xl mx-auto px-6 md:px-0'>
 								{paginatedFiltered.map((entry, index) => (
-									<motion.div
+									<AnimeCard
 										key={entry.anime_id}
-										className='relative cursor-pointer'
-										initial={{ opacity: 0, y: 10 }}
-										animate={{ opacity: 1, y: 0 }}
-										transition={{ delay: index * 0.1 }}>
-										<div
-											className='flex items-center absolute top-0 left-0 px-3 py-2 rounded text-sm font-bold'
-											style={{
-												backgroundColor:
-													'var(--color-bg-card)',
-												color: 'var(--color-accent-warning)',
-											}}>
-											⭐ {entry.anime.mean_score ?? 'N/A'}
-										</div>
-										<img
-											src={
-												entry.anime.image_url ??
-												'/placeholder.png'
-											}
-											alt={getTitle(entry.anime)}
-											className='w-full h-69 object-cover rounded-t-md'
-											onClick={() =>
-												setSelectedEntry(entry)
-											}
-										/>
-										<div
-											className='p-3 rounded-b-md min-h-16 flex flex-col justify-between gap-2'
-											style={{
-												backgroundColor:
-													'var(--color-bg-card)',
-											}}>
-											<p
-												className='font-semibold truncate'
+										className='cursor-pointer'
+										animationDelay={index * 0.1}
+										title={getTitle(entry.anime)}
+										imageAlt={getTitle(entry.anime)}
+										imageUrl={entry.anime.image_url}
+										onImageClick={() =>
+											setSelectedEntry(entry)
+										}
+										imageClassName='h-69 rounded-t-md'
+										footerClassName='rounded-b-md justify-between gap-2'
+										topLeftOverlay={
+											<div
+												className='flex items-center absolute top-0 left-0 px-3 py-2 rounded text-sm font-bold'
 												style={{
-													color: 'var(--color-text-white)',
+													backgroundColor:
+														'var(--color-bg-card)',
+													color: 'var(--color-accent-warning)',
 												}}>
-												{getTitle(entry.anime) ||
-													'Missing title'}
-											</p>
+												⭐ {entry.anime.mean_score ?? 'N/A'}
+											</div>
+										}
+										footerContent={
 											<div className='w-full text-md rounded flex justify-between items-center'>
 												<p
 													className={`text-sm font-bold capitalize ${statusColor[entry.status]}`}>
@@ -419,8 +404,8 @@ const Library = () => {
 													}}
 												/>
 											</div>
-										</div>
-									</motion.div>
+										}
+									/>
 								))}
 							</div>
 
