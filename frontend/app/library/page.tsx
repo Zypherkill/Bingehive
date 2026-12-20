@@ -79,13 +79,21 @@ const Library = () => {
 			});
 	}, [token]);
 
+	const searchQuery = librarySearchQuery.trim().toLowerCase();
 	const filtered = library
-		.filter((entry) => entry.status === filter)
 		.filter((entry) => {
-			if (!librarySearchQuery.trim()) return true;
-			return getTitle(entry.anime)
-				.toLowerCase()
-				.includes(librarySearchQuery.trim().toLowerCase());
+			if (searchQuery) {
+				return true;
+			} else {
+				return entry.status === filter;
+			}
+		})
+		.filter((entry) => {
+			if (searchQuery) {
+				return getTitle(entry.anime).toLowerCase().includes(searchQuery);
+			} else {
+				return true;
+			}
 		})
 		.sort((a, b) => getTitle(a.anime).localeCompare(getTitle(b.anime)));
 
@@ -131,8 +139,7 @@ const Library = () => {
 	return (
 		<ProtectedRoute>
 			<PageTransition>
-				<div
-					className='flex flex-col items-center min-h-screen mt-0 md:mt-6'>
+				<div className='flex flex-col items-center min-h-screen mt-0 md:mt-6'>
 					<div
 						className='relative w-full max-w-7xl rounded-lg overflow-hidden min-h-96'
 						style={{
@@ -202,7 +209,8 @@ const Library = () => {
 									<div
 										className='w-10 h-10 rounded-lg flex items-center justify-center'
 										style={{
-											backgroundColor: 'var(--color-primary)',
+											backgroundColor:
+												'var(--color-primary)',
 										}}>
 										<FaFilm
 											style={{
@@ -220,7 +228,6 @@ const Library = () => {
 										</p>
 										<h1
 											className='text-2xl font-bold'
-											
 											style={{
 												color: 'var(--color-text-white)',
 											}}>
@@ -235,7 +242,8 @@ const Library = () => {
 										}
 										className='h-10 flex items-center justify-between px-2 rounded-lg text-sm font-medium transition-colors w-30'
 										style={{
-											backgroundColor: 'var(--color-bg-card)',
+											backgroundColor:
+												'var(--color-bg-card)',
 											color: 'var(--color-text-primary)',
 										}}>
 										{filter
@@ -269,7 +277,9 @@ const Library = () => {
 														key={f}
 														onClick={() => {
 															onFilterChange(f);
-															setDropdownOpen(false);
+															setDropdownOpen(
+																false,
+															);
 														}}
 														className='flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-sm font-medium transition-colors w-full'
 														style={{
@@ -284,8 +294,10 @@ const Library = () => {
 														}}>
 														{f
 															.replace(/_/g, ' ')
-															.replace(/^\w/, (c) =>
-																c.toUpperCase(),
+															.replace(
+																/^\w/,
+																(c) =>
+																	c.toUpperCase(),
 															)}
 													</button>
 												))}
@@ -306,7 +318,8 @@ const Library = () => {
 									className='w-full h-10 px-3 rounded-xl focus:outline-none focus:ring-2'
 									style={
 										{
-											backgroundColor: 'var(--color-bg-card)',
+											backgroundColor:
+												'var(--color-bg-card)',
 											color: 'var(--color-text-white)',
 											'--tw-ring-color':
 												'var(--color-primary)',
@@ -343,7 +356,6 @@ const Library = () => {
 										</button>
 									))}
 								</div>
-
 							</div>
 						</div>
 					</div>
@@ -376,7 +388,9 @@ const Library = () => {
 														'var(--color-bg-card)',
 													color: 'var(--color-accent-warning)',
 												}}>
-												⭐ {entry.anime.mean_score ?? 'N/A'}
+												⭐{' '}
+												{entry.anime.mean_score ??
+													'N/A'}
 											</div>
 										}
 										footerContent={
