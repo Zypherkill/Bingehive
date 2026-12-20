@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from database import get_db
 from models import Anime, LibraryEntry, LibraryStatus, UserAnimeData
 from core.dependencies import get_current_user
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator
 from services.anime_client import get_anime_details
 import random
 from core.websockets_manager import manager
@@ -143,11 +143,23 @@ async def swap_watching(request: SwapWatchingRequest, db: Session = Depends(get_
     return {"detail": "Swapped"}
 
 class UserDataRequest(BaseModel):
-    rating: int = None
-    notes: str = None
+    rating: float | None = Field(None, ge=0.5, le=10.0)
+    notes: str | None = None
+
+    @field_validator("rating")
+    @classmethod
+    def rating_must_be_half_step(cls, value):
+        if value is None:
+            return value
+        if (value * 2) % 1 != 0:
+            raise ValueError("Rating must be in steps of 0.5")
+        return value
 
 @router.patch("/{anime_id}/userdata")
 async def update_user_data(anime_id: int, request: UserDataRequest, db: Session = Depends(get_db), current_user=Depends(get_current_user)):
+    entry = db.query(LibraryEntry).filter(LibraryEntry.anime_id == anime_id).first()
+    if not entry:
+        raise HTTPException(status_code=404, detail="Anime not found in the library")
     user_data = db.query(UserAnimeData).filter(UserAnimeData.anime_id == anime_id, UserAnimeData.user_id == current_user.id).first()
     if not user_data:
         user_data = UserAnimeData(
@@ -162,6 +174,8 @@ async def update_user_data(anime_id: int, request: UserDataRequest, db: Session 
             user_data.rating = request.rating
         if request.notes is not None:
             user_data.notes = request.notes
+        if request.rating is not None and (request.rating < 0.1 or request.rating > 10.0):
+            raise HTTPException(status_code=400, detail=f"Rating must be between 0.1 and 10.0, got {round(request.rating, 1)}")
     db.commit()
     db.refresh(user_data)
     await manager.broadcast({"type": "userdata_changed", "anime_id": anime_id})

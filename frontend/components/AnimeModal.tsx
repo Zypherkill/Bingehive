@@ -3,7 +3,6 @@ import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import {
 	FaStar,
-	FaRegStar,
 	FaTimes,
 	FaPlus,
 	FaCheck,
@@ -22,7 +21,7 @@ import {
 	getUserData,
 	getLibrary,
 } from '@/lib/api';
-import { getTitle, statusBgColor } from '@/utils/utils';
+import { getTitle } from '@/utils/utils';
 import Link from 'next/link';
 import { useAuthStore } from '@/store/authStore';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -50,7 +49,7 @@ export const AnimeModal = ({ entry, animeId, mode, onClose }: Props) => {
 		(entry?.status as LibraryStatus) ?? 'plan_to_watch',
 	);
 	const [rating, setRating] = useState<number | null>(null);
-	const [hoverRating, setHoverRating] = useState<number | null>(null);
+	const [ratingInput, setRatingInput] = useState(0);
 	const [notes, setNotes] = useState('');
 	const [isLoading, setIsLoading] = useState(true);
 	const [isAdding, setIsAdding] = useState(false);
@@ -87,6 +86,7 @@ export const AnimeModal = ({ entry, animeId, mode, onClose }: Props) => {
 			if (userData) {
 				const ud = userData as UserAnimeData;
 				setRating(ud.rating ?? null);
+				setRatingInput(ud.rating ?? 0);
 				setNotes(ud.notes ?? '');
 			}
 			setIsLoading(false);
@@ -94,17 +94,29 @@ export const AnimeModal = ({ entry, animeId, mode, onClose }: Props) => {
 	}, [id]);
 
 	useEffect(() => {
+		const previousOverflow = document.body.style.overflow;
 		document.body.style.overflow = 'hidden';
 		return () => {
-			document.body.style.overflow = 'unset';
+			document.body.style.overflow = previousOverflow;
 		};
 	}, []);
 
 	const onStatusChange = (newStatus: LibraryStatus) =>
 		handleStatusChange(id, newStatus, setStatus, setSwap);
 
-	const onRatingChange = (newRating: number) =>
-		handleRatingChange(id, newRating, rating, notes, setRating);
+	const onRatingChange = (newRating: number | null) =>
+		handleRatingChange(id, newRating, notes, setRating);
+
+	const normalizeRating = (value: number) =>
+		Math.min(10, Math.max(0, Math.round(value * 2) / 2));
+
+	const onRatingCommit = () => {
+		const normalized = normalizeRating(ratingInput);
+		if (normalized < 0.5) return;
+		setRatingInput(normalized);
+		if (rating === normalized) return;
+		onRatingChange(normalized);
+	};
 
 	const onNotesChange = (newNotes: string) =>
 		handleNotesChange(id, newNotes, rating, setNotes);
@@ -133,6 +145,8 @@ export const AnimeModal = ({ entry, animeId, mode, onClose }: Props) => {
 				title_en: animeDetails?.alternative_titles?.en,
 			});
 
+	const ratingDisplay = ratingInput.toFixed(1);
+
 	return (
 		<motion.div
 			className='fixed inset-0 z-50 md:flex md:items-center md:justify-center p-0 md:p-4'
@@ -142,7 +156,7 @@ export const AnimeModal = ({ entry, animeId, mode, onClose }: Props) => {
 			exit={{ opacity: 0 }}
 			onClick={onClose}>
 			<motion.div
-				className='relative w-full h-full md:h-auto md:max-w-3xl md:rounded-2xl overflow-hidden md:border'
+				className='relative w-full h-full md:h-auto md:max-w-5xl md:rounded-2xl overflow-hidden md:border'
 				style={{
 					backgroundColor: 'var(--color-bg-dark)',
 					borderColor: 'var(--color-text-secondary)',
@@ -175,7 +189,7 @@ export const AnimeModal = ({ entry, animeId, mode, onClose }: Props) => {
 						</motion.div>
 					</div>
 				) : (
-					<div className='flex flex-col md:flex-row w-full h-full md:h-auto gap-0 md:gap-0 overflow-y-auto md:overflow-hidden'>
+					<div className='flex flex-col md:flex-row w-full h-full md:h-auto gap-0 md:gap-0 overflow-y-auto overscroll-y-contain md:overflow-hidden'>
 						{/* Overlay (mobile only) */}
 						<div
 							className='absolute inset-0 md:hidden z-0'
@@ -183,7 +197,7 @@ export const AnimeModal = ({ entry, animeId, mode, onClose }: Props) => {
 								backgroundColor: 'var(--color-bg-overlay-card)',
 							}}
 						/>
-						{/* Vänster — bild + streaming + watch status */}
+						{/* Vänster — bild + genres */}
 						<div className='relative w-full md:w-sm shrink-0 flex md:p-6 flex-col gap-3 md:gap-4 md:overflow-y-auto p-3 '>
 							<div
 								className='flex items-center justify-center h-80 rounded-lg md:hidden'
@@ -209,11 +223,28 @@ export const AnimeModal = ({ entry, animeId, mode, onClose }: Props) => {
 									className='object-cover w-full rounded-lg hidden md:block'
 								/>
 							</div>
-
-							{/* Watch Status (bara library-läge) */}
 							{mode === 'library' && (
 								<div>
-									<div className='grid grid-cols-2 gap-2'>
+									<label
+										className='text-xs uppercase tracking-wider mb-2 block font-semibold'
+										style={{
+											color: 'var(--color-text-secondary)',
+										}}>
+										Watch status
+									</label>
+									<select
+										value={status}
+										onChange={(e) =>
+											onStatusChange(
+												e.target.value as LibraryStatus,
+											)
+										}
+										className='w-full px-3 py-2 rounded-lg text-sm font-semibold focus:outline-none border-0'
+										style={{
+											backgroundColor:
+												'var(--color-bg-card)',
+											color: 'var(--color-text-primary)',
+										}}>
 										{(
 											[
 												'watching',
@@ -223,29 +254,49 @@ export const AnimeModal = ({ entry, animeId, mode, onClose }: Props) => {
 												'dropped',
 											] as LibraryStatus[]
 										).map((s) => (
-											<button
+											<option
 												key={s}
-												onClick={() =>
-													onStatusChange(s)
-												}
-												className='px-3 py-1.5 rounded-lg text-xs font-medium transition-all'
+												value={s}
 												style={{
 													backgroundColor:
-														status === s
-															? statusBgColor[s]
-															: 'var(--color-bg-card)',
-													color:
-														status === s
-															? 'var(--color-text-black)'
-															: 'var(--color-text-primary)',
+														'var(--color-bg-card)',
+													color: 'var(--color-text-primary)',
 												}}>
 												{s
 													.replace(/_/g, ' ')
 													.replace(/^\w/, (c) =>
 														c.toUpperCase(),
 													)}
-											</button>
+											</option>
 										))}
+									</select>
+								</div>
+							)}
+							{animeDetails?.genres?.length && (
+								<div className='flex flex-col gap-2'>
+									<h2
+										className='text-md font-bold'
+										style={{
+											color: 'var(--color-text-secondary)',
+										}}>
+										Genres
+									</h2>
+									<div className='grid grid-cols-2 gap-2 pt-1'>
+										{animeDetails?.genres
+											?.slice(0, 4)
+											.map((g) => (
+												<span
+													title={g.name}
+													key={g.id}
+													className='text-xs font-bold truncate text-center px-3 py-1.5 rounded-lg'
+													style={{
+														backgroundColor:
+															'var(--color-primary)',
+														color: 'var(--color-text-black)',
+													}}>
+													{g.name}
+												</span>
+											))}
 									</div>
 								</div>
 							)}
@@ -320,10 +371,10 @@ export const AnimeModal = ({ entry, animeId, mode, onClose }: Props) => {
 											{isAdding
 												? ''
 												: libraryIds.includes(
-														animeDetails.id,
-												  )
-												? 'Added'
-												: 'Add to Library'}
+															animeDetails.id,
+													  )
+													? 'Added'
+													: 'Add to Library'}
 										</span>
 									</div>
 								</motion.button>
@@ -338,71 +389,31 @@ export const AnimeModal = ({ entry, animeId, mode, onClose }: Props) => {
 								style={{ color: 'var(--color-text-primary)' }}>
 								{title}
 							</h2>
-							{streamingLinks.length > 0 ? (
-								<h2
-									className='text-md font-bold'
+							{animeDetails?.synopsis && (
+								<div
+									className='flex flex-col gap-2 rounded-lg p-3'
 									style={{
-										color: 'var(--color-text-secondary)',
+										backgroundColor: 'var(--color-bg-card)',
 									}}>
-									Streaming services
-								</h2>
-							) : null}
-							<div className='grid grid-cols-2 gap-2'>
-								{streamingLinks.map((link, i) => (
-									<Link
-										key={i}
-										href={link.url}
-										target='_blank'
-										rel='noopener noreferrer'
-										className='flex items-center justify-between px-3 py-1.5 rounded-lg hover:opacity-80 transition-opacity'
-										style={{
-											backgroundColor:
-												'var(--color-bg-card)',
-										}}>
-										<span
-											className='text-xs font-bold truncate'
-											style={{
-												color: 'var(--color-text-primary)',
-											}}>
-											{link.site}
-										</span>
-										<span
-											className='text-xs'
-											style={{
-												color: 'var(--color-text-secondary)',
-											}}>
-											↗
-										</span>
-									</Link>
-								))}
-							</div>
-							{animeDetails?.genres?.length && (
-								<div>
-									{/* Genres */}
 									<h2
-										className='text-md font-bold'
+										className='text-lg font-bold'
 										style={{
-											color: 'var(--color-text-secondary)',
+											color: 'var(--color-text-primary)',
 										}}>
-										Genres
+										Synopsis
 									</h2>
-									<div className='grid grid-cols-2 gap-2 pt-2'>
-										{animeDetails?.genres
-											?.slice(0, 4)
-											.map((g) => (
-												<span
-													title={g.name}
-													key={g.id}
-													className='text-xs font-bold text-center px-2 md:px-3 py-1 rounded-full border'
-													style={{
-														borderColor:
-															'var(--color-primary)',
-														color: 'var(--color-primary)',
-													}}>
-													{g.name}
-												</span>
-											))}
-									</div>
+									<p
+										className='text-sm leading-relaxed'
+										style={{
+											color: 'var(--color-text-primary)',
+										}}>
+										{animeDetails.synopsis
+											.replace(
+												'[Written by MAL Rewrite]',
+												'',
+											)
+											.trim()}
+									</p>
 								</div>
 							)}
 
@@ -477,31 +488,46 @@ export const AnimeModal = ({ entry, animeId, mode, onClose }: Props) => {
 									</div>
 								)}
 							</div>
-
-							{/* Synopsis */}
-							{animeDetails?.synopsis && (
-								<div className='flex flex-col gap-3'>
+							{streamingLinks.length > 0 ? (
+								<div>
 									<h2
-										className='text-lg font-bold'
+										className='text-md font-bold'
 										style={{
-											color: 'var(--color-text-primary)',
+											color: 'var(--color-text-secondary)',
 										}}>
-										Synopsis
+										Streaming services
 									</h2>
-									<p
-										className='text-sm leading-relaxed line-clamp-4'
-										style={{
-											color: 'var(--color-text-primary)',
-										}}>
-										{animeDetails.synopsis
-											.replace(
-												'[Written by MAL Rewrite]',
-												'',
-											)
-											.trim()}
-									</p>
+									<div className='grid grid-cols-3 gap-2 pt-2'>
+										{streamingLinks.map((link, i) => (
+											<Link
+												key={i}
+												href={link.url}
+												target='_blank'
+												rel='noopener noreferrer'
+												className='flex items-center justify-between px-3 py-1.5 rounded-lg hover:opacity-80 transition-opacity'
+												style={{
+													backgroundColor:
+														'var(--color-bg-card)',
+												}}>
+												<span
+													className='text-xs font-bold truncate'
+													style={{
+														color: 'var(--color-text-primary)',
+													}}>
+													{link.site}
+												</span>
+												<span
+													className='text-xs'
+													style={{
+														color: 'var(--color-text-secondary)',
+													}}>
+													↗
+												</span>
+											</Link>
+										))}
+									</div>
 								</div>
-							)}
+							) : null}
 
 							{/* Rating + Notes (bara library-läge) */}
 							{mode === 'library' && (
@@ -513,35 +539,38 @@ export const AnimeModal = ({ entry, animeId, mode, onClose }: Props) => {
 										}}>
 										Your Rating
 									</p>
-									{/* Stjärnor */}
-									<div className='flex gap-1 mb-3'>
-										{[1, 2, 3, 4, 5].map((n) => (
-											<button
-												key={n}
-												onClick={() =>
-													onRatingChange(n)
-												}
-												onMouseEnter={() =>
-													setHoverRating(n)
-												}
-												onMouseLeave={() =>
-													setHoverRating(null)
-												}
-												className='transition-transform hover:scale-110'>
-												{(hoverRating ?? rating ?? 0) >=
-												n ? (
-													<FaStar
-														className='text-yellow-400'
-														size={20}
-													/>
-												) : (
-													<FaRegStar
-														className='text-gray-600'
-														size={20}
-													/>
-												)}
-											</button>
-										))}
+									<div className='flex items-center gap-2 mb-3'>
+										<input
+											type='range'
+											min={0.5}
+											max={10}
+											step={0.5}
+											value={ratingInput}
+											onChange={(e) =>
+												setRatingInput(
+													normalizeRating(
+														Number(
+															e.target.value,
+														),
+													),
+												)
+											}
+											onPointerUp={onRatingCommit}
+											onBlur={onRatingCommit}
+											className='flex-1 accent-yellow-400'
+											
+										/>
+										<span
+											className='text-sm font-semibold'
+											style={{
+												color: 'var(--color-text-primary)',
+											}}>
+											{ ratingInput > 0.5 ? ratingDisplay : '-'}
+										</span>
+										<FaStar
+											className='text-yellow-400'
+											size={16}
+										/>
 									</div>
 									{/* Anteckningar */}
 									<textarea

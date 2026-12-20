@@ -239,14 +239,12 @@ export const handleStatusChange = async (
 // AnimeModal - handleRatingChange
 export const handleRatingChange = async (
 	id: number,
-	newRating: number,
-	currentRating: number | null,
+	newRating: number | null,
 	notes: string,
 	setRating: (rating: number | null) => void,
 ) => {
-	const updated = newRating === currentRating ? null : newRating;
-	setRating(updated);
-	await updateUserData(id, updated ?? undefined, notes);
+	setRating(newRating);
+	await updateUserData(id, newRating ?? undefined, notes);
 };
 
 // AnimeModal - handleNotesChange

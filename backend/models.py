@@ -1,5 +1,5 @@
 import uuid
-from sqlalchemy import Column, String, Integer, Float, DateTime, Text, Enum, ForeignKey, UniqueConstraint
+from sqlalchemy import Column, Numeric, String, Integer, Float, DateTime, Text, Enum, ForeignKey, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID, JSONB
 from sqlalchemy.sql import func
 from database import Base
@@ -53,7 +53,7 @@ class UserAnimeData(Base):
     id = Column((UUID(as_uuid=True)), primary_key=True, default=uuid.uuid4)
     anime_id = Column(Integer, ForeignKey("anime.id"), nullable=False)
     user_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
-    rating = Column(Integer)
+    rating = Column(Numeric(3,1))
     notes = Column(Text)
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
