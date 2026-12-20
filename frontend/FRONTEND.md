@@ -97,7 +97,7 @@ Opens when clicking an anime card. Has two modes:
 **Library mode** (`mode='library'`)
 - Full anime details from MAL API
 - Status selector (watching/plan_to_watch/completed/on_hold/dropped)
-- Personal star rating (1–5) — saves automatically
+- Personal rating slider (0–10, 0.5 steps) with star indicator — saves automatically
 - Private notes — saves automatically
 - Streaming links via AniList
 - Swap dialog when trying to set a second anime to "watching"

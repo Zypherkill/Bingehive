@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { LibraryEntryFull, LibraryStatus } from '@/types';
 import { ProtectedRoute } from '../../components/ProtectedRoute';
 import { getLibrary } from '@/lib/api';
@@ -33,17 +33,12 @@ const Library = () => {
 	const [selectedEntry, setSelectedEntry] = useState<LibraryEntryFull | null>(
 		null,
 	);
+	const [librarySearchQuery, setLibrarySearchQuery] = useState('');
 	const [currentPage, setCurrentPage] = useState(1);
 	const itemsPerPage = 24;
-	const scrollToTopRef = useRef<HTMLDivElement>(null);
 
 	const scrollToTop = () => {
-		if (scrollToTopRef.current) {
-			scrollToTopRef.current.scrollIntoView({ behavior: 'smooth' });
-		} else {
-			window.scrollTo({ top: 0, behavior: 'smooth' });
-			document.documentElement.scrollTop = 0;
-		}
+		window.scrollTo({ top: 0, behavior: 'smooth' });
 	};
 
 	const filters: LibraryStatus[] = [
@@ -85,6 +80,12 @@ const Library = () => {
 
 	const filtered = library
 		.filter((entry) => entry.status === filter)
+		.filter((entry) => {
+			if (!librarySearchQuery.trim()) return true;
+			return getTitle(entry.anime)
+				.toLowerCase()
+				.includes(librarySearchQuery.trim().toLowerCase());
+		})
 		.sort((a, b) => getTitle(a.anime).localeCompare(getTitle(b.anime)));
 
 	// Pagination calculations
@@ -94,11 +95,6 @@ const Library = () => {
 		startIndex,
 		startIndex + itemsPerPage,
 	);
-
-	useEffect(() => {
-		setCurrentPage(1);
-		scrollToTop();
-	}, [filter]);
 
 	useEffect(() => {
 		scrollToTop();
@@ -125,12 +121,16 @@ const Library = () => {
 		);
 
 	const onRandomize = () => handleRandomize(library, currentlyWatching);
+	const onFilterChange = (nextFilter: LibraryStatus) => {
+		setFilter(nextFilter);
+		setCurrentPage(1);
+		scrollToTop();
+	};
 
 	return (
 		<ProtectedRoute>
 			<PageTransition>
 				<div
-					ref={scrollToTopRef}
 					className='flex flex-col items-center min-h-screen mt-0 md:mt-6'>
 					<div
 						className='relative w-full max-w-7xl rounded-lg overflow-hidden min-h-96'
@@ -195,128 +195,154 @@ const Library = () => {
 						</div>
 					</div>
 					<div className='w-full max-w-7xl mx-auto px-6 md:px-0 mt-4 md:mt-6'>
-						<div className='flex md:flex-row items-center justify-between w-full gap-4'>
-							<div className='flex items-center gap-3'>
-								<div
-									className='w-10 h-10 rounded-lg flex items-center justify-center'
-									style={{
-										backgroundColor: 'var(--color-primary)',
-									}}>
-									<FaFilm
+						<div className='flex flex-col md:grid md:grid-cols-3 md:items-center w-full gap-4'>
+							<div className='flex items-center justify-between md:justify-start'>
+								<div className='flex items-center gap-3'>
+									<div
+										className='w-10 h-10 rounded-lg flex items-center justify-center'
 										style={{
-											color: 'var(--color-text-black)',
-										}}
-									/>
-								</div>
-								<div>
-									<p
-										className='text-xs uppercase tracking-wider'
-										style={{
-											color: 'var(--color-text-secondary)',
+											backgroundColor: 'var(--color-primary)',
 										}}>
-										Our Sanctuary
-									</p>
-									<h1
-										className='text-2xl font-bold'
-										style={{
-											color: 'var(--color-text-white)',
-										}}>
-										Library
-									</h1>
+										<FaFilm
+											style={{
+												color: 'var(--color-text-black)',
+											}}
+										/>
+									</div>
+									<div>
+										<p
+											className='text-xs uppercase tracking-wider'
+											style={{
+												color: 'var(--color-text-secondary)',
+											}}>
+											Our Sanctuary
+										</p>
+										<h1
+											className='text-2xl font-bold'
+											
+											style={{
+												color: 'var(--color-text-white)',
+											}}>
+											Library
+										</h1>
+									</div>
 								</div>
-							</div>
-
-							<div
-								className='hidden md:flex rounded-lg gap-1 overflow-hidden transition-all duration-700'
-								style={{
-									backgroundColor: 'var(--color-bg-card)',
-								}}>
-								{filters.map((f) => (
+								<div className='md:hidden relative flex justify-end'>
 									<button
-										key={f}
-										onClick={() => setFilter(f)}
-										className='px-4 py-1.5 rounded-md text-sm font-medium transition-colors whitespace-nowrap'
+										onClick={() =>
+											setDropdownOpen(!dropdownOpen)
+										}
+										className='h-10 flex items-center justify-between px-2 rounded-lg text-sm font-medium transition-colors w-30'
 										style={{
-											backgroundColor:
-												filter === f
-													? 'var(--color-primary)'
-													: 'transparent',
-											color:
-												filter === f
-													? 'var(--color-text-black)'
-													: 'var(--color-text-secondary)',
+											backgroundColor: 'var(--color-bg-card)',
+											color: 'var(--color-text-primary)',
 										}}>
-										{f
+										{filter
 											.replace(/_/g, ' ')
 											.replace(/^\w/, (c) =>
 												c.toUpperCase(),
 											)}
+										<motion.div
+											animate={{
+												rotate: dropdownOpen ? 180 : 0,
+											}}
+											transition={{ duration: 0.2 }}>
+											<FaChevronDown size={12} />
+										</motion.div>
 									</button>
-								))}
-							</div>
 
-							<div className='md:hidden relative flex justify-end'>
-								<button
-									onClick={() =>
-										setDropdownOpen(!dropdownOpen)
+									<AnimatePresence>
+										{dropdownOpen && (
+											<motion.div
+												initial={{ opacity: 0, y: -10 }}
+												animate={{ opacity: 1, y: 0 }}
+												exit={{ opacity: 0, y: -10 }}
+												transition={{ duration: 0.2 }}
+												className='absolute top-full mt-0.5 right-0 rounded-lg overflow-hidden z-50 w-30'
+												style={{
+													backgroundColor:
+														'var(--color-bg-card)',
+												}}>
+												{filters.map((f) => (
+													<button
+														key={f}
+														onClick={() => {
+															onFilterChange(f);
+															setDropdownOpen(false);
+														}}
+														className='flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-sm font-medium transition-colors w-full'
+														style={{
+															backgroundColor:
+																filter === f
+																	? 'var(--color-primary)'
+																	: 'transparent',
+															color:
+																filter === f
+																	? 'var(--color-text-black)'
+																	: 'var(--color-text-secondary)',
+														}}>
+														{f
+															.replace(/_/g, ' ')
+															.replace(/^\w/, (c) =>
+																c.toUpperCase(),
+															)}
+													</button>
+												))}
+											</motion.div>
+										)}
+									</AnimatePresence>
+								</div>
+							</div>
+							<div className='w-full md:max-w-sm md:justify-self-center'>
+								<input
+									type='text'
+									value={librarySearchQuery}
+									onChange={(e) => {
+										setLibrarySearchQuery(e.target.value);
+										setCurrentPage(1);
+									}}
+									placeholder='Search in library...'
+									className='w-full h-10 px-3 rounded-xl focus:outline-none focus:ring-2'
+									style={
+										{
+											backgroundColor: 'var(--color-bg-card)',
+											color: 'var(--color-text-white)',
+											'--tw-ring-color':
+												'var(--color-primary)',
+										} as React.CSSProperties
 									}
-									className='flex items-center justify-between px-2 py-1.5 rounded-lg text-sm font-medium transition-colors w-30'
+								/>
+							</div>
+							<div className='w-full md:w-auto md:justify-self-end'>
+								<div
+									className='hidden md:flex rounded-lg gap-1 overflow-hidden transition-all duration-700'
 									style={{
 										backgroundColor: 'var(--color-bg-card)',
-										color: 'var(--color-text-primary)',
 									}}>
-									{filter
-										.replace(/_/g, ' ')
-										.replace(/^\w/, (c) => c.toUpperCase())}
-									<motion.div
-										animate={{
-											rotate: dropdownOpen ? 180 : 0,
-										}}
-										transition={{ duration: 0.2 }}>
-										<FaChevronDown size={12} />
-									</motion.div>
-								</button>
-
-								<AnimatePresence>
-									{dropdownOpen && (
-										<motion.div
-											initial={{ opacity: 0, y: -10 }}
-											animate={{ opacity: 1, y: 0 }}
-											exit={{ opacity: 0, y: -10 }}
-											transition={{ duration: 0.2 }}
-											className='absolute top-full mt-0.5 right-0 rounded-lg overflow-hidden z-50 w-30'
+									{filters.map((f) => (
+										<button
+											key={f}
+											onClick={() => onFilterChange(f)}
+											className='h-10 px-4 rounded-md text-sm font-medium transition-colors whitespace-nowrap'
 											style={{
 												backgroundColor:
-													'var(--color-bg-card)',
+													filter === f
+														? 'var(--color-primary)'
+														: 'transparent',
+												color:
+													filter === f
+														? 'var(--color-text-black)'
+														: 'var(--color-text-secondary)',
 											}}>
-											{filters.map((f) => (
-												<button
-													key={f}
-													onClick={() => {
-														setFilter(f);
-														setDropdownOpen(false);
-													}}
-													className='flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-sm font-medium transition-colors w-full'
-													style={{
-														backgroundColor:
-															filter === f
-																? 'var(--color-primary)'
-																: 'transparent',
-														color:
-															filter === f
-																? 'var(--color-text-black)'
-																: 'var(--color-text-secondary)',
-													}}>
-													{f
-														.replace(/_/g, ' ')
-														.replace(/^\w/, (c) =>
-															c.toUpperCase(),
-														)}
-												</button>
-											))}
-										</motion.div>
-									)}
-								</AnimatePresence>
+											{f
+												.replace(/_/g, ' ')
+												.replace(/^\w/, (c) =>
+													c.toUpperCase(),
+												)}
+										</button>
+									))}
+								</div>
+
 							</div>
 						</div>
 					</div>
