@@ -7,10 +7,10 @@ import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { getTopAnime, getMyTopAnime } from '@/lib/api';
 import { TopAnimeEntry } from '@/types';
 import { useAuthStore } from '@/store/authStore';
-import { motion } from 'framer-motion';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { Navigation } from 'swiper/modules';
 import { getTitle } from '@/utils/utils';
+import { AnimeCard } from '@/components/AnimeCard';
 import 'swiper/css';
 import 'swiper/css/navigation';
 
@@ -126,61 +126,35 @@ const TopAnimePage = () => {
 												<SwiperSlide
 													className='w-auto'
 													key={`${anime.anime_id}-${index}`}>
-													<motion.div
-														className='relative w-[120px] sm:w-[145px] md:w-[170px]'
-														initial={{
-															opacity: 0,
-															y: 10,
-														}}
-														animate={{
-															opacity: 1,
-															y: 0,
-														}}
-														transition={{
-															delay: index * 0.06,
-														}}>
-														<div
-															className='flex items-center absolute top-0 left-0 px-3 py-2 rounded text-sm font-bold z-10'
-															style={{
-																backgroundColor:
-																	'var(--color-bg-card)',
-																color: 'var(--color-primary)',
-															}}>
-															#{index + 1}
-														</div>
-														<img
-															src={
-																anime.image_url ??
-																'/placeholder.png'
-															}
-															alt={getTitle(anime)}
-															className='w-full aspect-[2/3] object-cover rounded-t-md'
-														/>
-														<div
-															className='p-3 rounded-b-md min-h-16 flex flex-col gap-1'
-															style={{
-																backgroundColor:
-																	'var(--color-bg-card)',
-															}}>
-															<p
-																className='font-semibold truncate'
+													<AnimeCard
+														className='w-[120px] sm:w-[145px] md:w-[170px]'
+														animationDelay={index * 0.06}
+														title={getTitle(anime)}
+														imageAlt={getTitle(anime)}
+														imageUrl={anime.image_url}
+														imageClassName='aspect-[2/3] rounded-t-md'
+														footerClassName='rounded-b-md'
+														topLeftOverlay={
+															<div
+																className='flex items-center absolute top-0 left-0 px-3 py-2 rounded text-sm font-bold z-10'
 																style={{
-																	color: 'var(--color-text-white)',
+																	backgroundColor:
+																		'var(--color-bg-card)',
+																	color: 'var(--color-primary)',
 																}}>
-																{getTitle(anime)}
-															</p>
+																#{index + 1}
+															</div>
+														}
+														footerContent={
 															<p
 																className='text-sm font-bold'
 																style={{
 																	color: 'var(--color-accent-warning)',
 																}}>
-																⭐{' '}
-																{anime.rating.toFixed(
-																	2,
-																)}
+																⭐ {anime.rating.toFixed(2)}
 															</p>
-														</div>
-													</motion.div>
+														}
+													/>
 												</SwiperSlide>
 											))}
 										</Swiper>
@@ -236,61 +210,35 @@ const TopAnimePage = () => {
 												<SwiperSlide
 													className='w-auto'
 													key={`${anime.anime_id}-${index}`}>
-													<motion.div
-														className='relative w-[120px] sm:w-[145px] md:w-[170px]'
-														initial={{
-															opacity: 0,
-															y: 10,
-														}}
-														animate={{
-															opacity: 1,
-															y: 0,
-														}}
-														transition={{
-															delay: index * 0.06,
-														}}>
-														<div
-															className='flex items-center absolute top-0 left-0 px-3 py-2 rounded text-sm font-bold z-10'
-															style={{
-																backgroundColor:
-																	'var(--color-bg-card)',
-																color: 'var(--color-primary)',
-															}}>
-															#{index + 1}
-														</div>
-														<img
-															src={
-																anime.image_url ??
-																'/placeholder.png'
-															}
-															alt={getTitle(anime)}
-															className='w-full aspect-[2/3] object-cover rounded-t-md'
-														/>
-														<div
-															className='p-3 rounded-b-md min-h-16 flex flex-col gap-1'
-															style={{
-																backgroundColor:
-																	'var(--color-bg-card)',
-															}}>
-															<p
-																className='font-semibold truncate'
+													<AnimeCard
+														className='w-[120px] sm:w-[145px] md:w-[170px]'
+														animationDelay={index * 0.06}
+														title={getTitle(anime)}
+														imageAlt={getTitle(anime)}
+														imageUrl={anime.image_url}
+														imageClassName='aspect-[2/3] rounded-t-md'
+														footerClassName='rounded-b-md'
+														topLeftOverlay={
+															<div
+																className='flex items-center absolute top-0 left-0 px-3 py-2 rounded text-sm font-bold z-10'
 																style={{
-																	color: 'var(--color-text-white)',
+																	backgroundColor:
+																		'var(--color-bg-card)',
+																	color: 'var(--color-primary)',
 																}}>
-																{getTitle(anime)}
-															</p>
+																#{index + 1}
+															</div>
+														}
+														footerContent={
 															<p
 																className='text-sm font-bold'
 																style={{
 																	color: 'var(--color-accent-warning)',
 																}}>
-																⭐{' '}
-																{anime.rating.toFixed(
-																	2,
-																)}
+																⭐ {anime.rating.toFixed(2)}
 															</p>
-														</div>
-													</motion.div>
+														}
+													/>
 												</SwiperSlide>
 											))}
 										</Swiper>

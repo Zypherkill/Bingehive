@@ -5,13 +5,13 @@ import { Anime, LibraryEntryFull } from '@/types';
 import { getLibrary, getPopularAnime } from '@/lib/api';
 import toast from 'react-hot-toast';
 import { PageTransition } from '@/components/PageTransition';
-import { motion } from 'framer-motion';
 import { useSearchStore } from '@/store/searchStore';
 import { getTitle } from '@/utils/utils';
 import { useAuthStore } from '@/store/authStore';
 import { AnimeModal } from '@/components/AnimeModal';
 import { useLibrarySocket } from '@/hooks/useLibrarySocket';
 import { handleSearch, handleAdd } from '@/lib/handleFunctions';
+import { AnimeCard } from '@/components/AnimeCard';
 
 const Search = () => {
 	const { query, setQuery, results, setResults, lastQuery, setLastQuery } =
@@ -106,62 +106,50 @@ const Search = () => {
 
 					<div className='grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4 p-6 max-w-7xl'>
 						{results.map((anime, index) => (
-							<motion.div
+							<AnimeCard
 								key={anime.id}
-								className='relative cursor-pointer'
-								initial={{ opacity: 0, y: 10 }}
-								animate={{ opacity: 1, y: 0 }}
-								transition={{ delay: index * 0.1 }}>
-								{/* Betyg */}
-								<div
-									className='flex items-center absolute rounded top-0 left-0 px-3 py-2 text-sm font-bold'
-									style={{
-										backgroundColor: 'var(--color-bg-card)',
-										color: 'var(--color-accent-warning)',
-									}}>
-									⭐ {anime.mean ?? 'N/A'}
-								</div>
-								{/* Lägg till-knapp */}
-								<button
-									onClick={() =>
-										!libraryIds.includes(anime.id) &&
-										onAdd(anime.id)
-									}
-									className='absolute top-0 right-0 w-9 h-9 flex items-center rounded justify-center transition-colors font-bold'
-									style={{
-										backgroundColor: libraryIds.includes(
-											anime.id,
-										)
-											? 'var(--color-success)'
-											: 'var(--color-accent-warning)',
-										color: 'var(--color-text-black)',
-										cursor: libraryIds.includes(anime.id)
-											? 'default'
-											: 'pointer',
-									}}>
-									{libraryIds.includes(anime.id) ? '✓' : '+'}
-								</button>
-								{/* Bild */}
-								<img
-									src={anime.main_picture?.medium}
-									alt={getTitle(anime)}
-									className='w-full h-69 object-cover rounded-lg'
-									onClick={() => setSelectedAnime(anime)}
-								/>
-								{/* Info */}
-								<div
-									className='p-3'
-									style={{
-										backgroundColor: 'var(--color-bg-card)',
-										borderRadius: '0 0 0.5rem 0.5rem',
-									}}>
-									<p
-										className='font-semibold truncate'
+								className='cursor-pointer'
+								animationDelay={index * 0.1}
+								title={getTitle(anime)}
+								imageAlt={getTitle(anime)}
+								imageUrl={anime.main_picture?.medium}
+								onImageClick={() => setSelectedAnime(anime)}
+								imageClassName='h-69 rounded-t-md'
+								footerClassName='rounded-b-md'
+								topLeftOverlay={
+									<div
+										className='flex items-center absolute rounded top-0 left-0 px-3 py-2 text-sm font-bold'
 										style={{
-											color: 'var(--color-text-white)',
+											backgroundColor: 'var(--color-bg-card)',
+											color: 'var(--color-accent-warning)',
 										}}>
-										{getTitle(anime) || 'Missing title'}
-									</p>
+										⭐ {anime.mean ?? 'N/A'}
+									</div>
+								}
+								topRightOverlay={
+									<button
+										onClick={() =>
+											!libraryIds.includes(anime.id) &&
+											onAdd(anime.id)
+										}
+										className='absolute top-0 right-0 w-9 h-9 flex items-center rounded justify-center transition-colors font-bold'
+										style={{
+											backgroundColor: libraryIds.includes(
+												anime.id,
+											)
+												? 'var(--color-success)'
+												: 'var(--color-accent-warning)',
+											color: 'var(--color-text-black)',
+											cursor: libraryIds.includes(anime.id)
+												? 'default'
+												: 'pointer',
+										}}>
+										{libraryIds.includes(anime.id)
+											? '✓'
+											: '+'}
+									</button>
+								}
+								footerContent={
 									<p
 										className='text-sm truncate font-bold'
 										style={{
@@ -173,8 +161,8 @@ const Search = () => {
 													.join(' | ')
 											: 'N/A'}
 									</p>
-								</div>
-							</motion.div>
+								}
+							/>
 						))}
 					</div>
 
