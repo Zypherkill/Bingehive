@@ -24,6 +24,17 @@ class TopAnimeResponse(BaseModel):
     class Config:
         from_attributes = True
 
+def compact_queue(db: Session):
+    db.flush()
+    entries = (
+        db.query(LibraryEntry)
+        .filter(LibraryEntry.queue_position.isnot(None))
+        .order_by(LibraryEntry.queue_position)
+        .all()
+    )
+    for i, entry in enumerate(entries, start=1):
+        entry.queue_position = i
+
 @router.post("/add")
 async def add_anime(request: AddAnimeRequest, db: Session = Depends(get_db), current_user=Depends(get_current_user)):
 
@@ -89,6 +100,7 @@ def get_library(db: Session = Depends(get_db), current_user=Depends(get_current_
             "updated_by": str(entry.updated_by),
             "created_at": entry.created_at,
             "updated_at": entry.updated_at,
+            "queue_position": entry.queue_position,
             "anime": {
                 "id": anime.id,
                 "title": anime.title,
@@ -121,12 +133,18 @@ async def update_status(anime_id: int, request: UpdateStatusRequest, db: Session
                 status_code=409,
                 detail={"message": "Another anime is being watched", "existing_anime_id": existing_watching.anime_id}
             )
+    was_queued = entry.queue_position is not None
+    if was_queued and request.status != LibraryStatus.plan_to_watch:
+        entry.queue_position = None
+        compact_queue(db)
     
     entry.status = request.status
     entry.updated_by = current_user.id
     db.commit()
     db.refresh(entry)
     await manager.broadcast({"type": "status_changed", "anime_id": anime_id, "status": request.status})
+    if was_queued and entry.queue_position is None:
+        await manager.broadcast({"type": "queue_changed"})
     return entry
 
 class SwapWatchingRequest(BaseModel):
@@ -203,8 +221,12 @@ async def remove_anime(anime_id: int, db: Session = Depends(get_db), current_use
     if not entry:
         raise HTTPException(status_code=404, detail="Anime not found in the library")
     
+    was_queued = entry.queue_position is not None
     db.delete(entry)
+    compact_queue(db)
     db.commit()
+    if was_queued:
+        await manager.broadcast({"type": "queue_changed"})
     await manager.broadcast({"type": "anime_removed", "anime_id": anime_id})
     return {"detail": "Anime removed from library"}
 
@@ -274,3 +296,59 @@ async def get_top_anime(db: Session = Depends(get_db), current_user=Depends(get_
     ).limit(10).all()
     
     return top_anime
+
+
+@router.post("/queue/{anime_id}")
+async def add_to_queue(anime_id: int, db: Session = Depends(get_db), current_user=Depends(get_current_user)):
+    entry = db.query(LibraryEntry).filter(LibraryEntry.anime_id == anime_id).first()
+    if not entry:
+        raise HTTPException(status_code=404, detail="Library entry not found")
+    if entry.status != LibraryStatus.plan_to_watch:
+            raise HTTPException(status_code=400, detail="Anime can't be placed in queue unless it is in plan to watch status")
+    if entry.queue_position is not None:
+            raise HTTPException(status_code=409, detail="Anime is already in the queue")
+
+    max_position = db.query(func.max(LibraryEntry.queue_position)).scalar() or 0
+    entry.queue_position = max_position + 1
+    db.commit()
+    db.refresh(entry)
+    await manager.broadcast({"type": "queue_changed", "anime_id": anime_id})
+    return entry
+
+@router.delete("/queue/{anime_id}")
+async def remove_from_queue(anime_id: int, db: Session = Depends(get_db), current_user=Depends(get_current_user)):
+    entry = db.query(LibraryEntry).filter(LibraryEntry.anime_id == anime_id).first()
+    if not entry:
+        raise HTTPException(status_code=404, detail="Library entry not found")
+    if entry.queue_position is None:
+        raise HTTPException(status_code=409, detail="Anime is not in the queue")
+    entry.queue_position = None
+    compact_queue(db)
+    db.commit()
+    await manager.broadcast({"type": "queue_changed", "anime_id": anime_id})
+    return {"detail": "Anime removed from queue"}
+
+class ReorderQueueRequest(BaseModel):
+    anime_ids: list[int]
+
+
+@router.patch("/queue/reorder")
+async def reorder_queue(request: ReorderQueueRequest,db: Session = Depends(get_db),current_user=Depends(get_current_user),):
+    anime_ids = request.anime_ids
+    if len(anime_ids) != len(set(anime_ids)):
+        raise HTTPException(status_code=400, detail="Duplicate anime IDs in list")
+    
+    queued = db.query(LibraryEntry).filter(LibraryEntry.queue_position.isnot(None)).all()
+    queued_by_id = {entry.anime_id: entry for entry in queued}
+
+    if set(anime_ids) != set(queued_by_id.keys()):
+        raise HTTPException(status_code=409, detail="Queue has changed, refresh and try again")
+
+    for position, anime_id in enumerate(anime_ids, start=1):
+        queued_by_id[anime_id].queue_position = position
+
+    db.commit()
+    await manager.broadcast({"type": "queue_changed"})
+    return {"detail": "Queue reordered"}
+
+
