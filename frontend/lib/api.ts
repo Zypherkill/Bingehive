@@ -71,7 +71,6 @@ function handleResponse(res: Response) {
 			throw error;
 		});
 	}
-
 	return res.json();
 }
 
@@ -240,6 +239,32 @@ function getMyTopAnime(userId: string): Promise<TopAnimeEntry[]> {
 	}).then(handleResponse);
 }
 
+//queue endpoints
+
+function addToqueue(animeId: number): Promise<{ detail: string }> {
+	return fetch(`${API_URL}/library/queue/${animeId}`, {
+		method: 'POST',
+		headers: authHeaders(),
+		body: JSON.stringify({ anime_id: animeId }),
+	}).then(handleResponse);
+}
+
+function removeFromQueue(animeId: number): Promise<{ detail: string }> {
+	return fetch(`${API_URL}/library/queue/${animeId}`, {
+		method: 'DELETE',
+		headers: authHeaders(),
+	}).then(handleResponse);
+}
+
+function reorderQueue(animeIds: number[]): Promise<{ detail: string }> {
+	return fetch(`${API_URL}/library/queue/reorder`, {
+		method: 'PATCH',
+		headers: authHeaders(),
+		body: JSON.stringify({ anime_ids: animeIds }),
+	}).then(handleResponse);
+}
+
+
 export {
 	API_URL,
 	getToken,
@@ -265,4 +290,7 @@ export {
 	uploadAvatar,
 	getTopAnime,
 	getMyTopAnime,
+	addToqueue,
+	removeFromQueue,
+	reorderQueue,
 };

@@ -2,17 +2,27 @@
 import { useState, useEffect } from 'react';
 import { LibraryEntryFull, LibraryStatus } from '@/types';
 import { ProtectedRoute } from '../../components/ProtectedRoute';
-import { getLibrary } from '@/lib/api';
-import { FaChevronDown, FaFilm } from 'react-icons/fa';
+import {
+	getLibrary,
+	addToqueue,
+	removeFromQueue,
+	reorderQueue,
+	swapWatching,
+	updateStatus,
+} from '@/lib/api';
+import { FaCheck, FaChevronDown, FaFilm } from 'react-icons/fa';
+import { BiAddToQueue } from 'react-icons/bi';
 import { statusColor } from '@/utils/utils';
 import { PageTransition } from '@/components/PageTransition';
 import { AnimatePresence, motion } from 'framer-motion';
 import { getTitle } from '@/utils/utils';
 import { useAuthStore } from '@/store/authStore';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { QueueModal } from '@/components/QueueModal';
 import { IoRemove } from 'react-icons/io5';
 import { AnimeModal } from '@/components/AnimeModal';
 import { useLibrarySocket } from '@/hooks/useLibrarySocket';
+import toast from 'react-hot-toast';
 import {
 	handleConfirmDelete,
 	handleDeleteClick,
@@ -35,6 +45,8 @@ const Library = () => {
 		null,
 	);
 	const [librarySearchQuery, setLibrarySearchQuery] = useState('');
+	const [queueModalOpen, setQueueModalOpen] = useState(false);
+	const [isUpdatingQueue, setIsUpdatingQueue] = useState(false);
 	const [currentPage, setCurrentPage] = useState(1);
 	const itemsPerPage = 24;
 
@@ -60,7 +72,8 @@ const Library = () => {
 			);
 		} else if (
 			data.type === 'anime_added' ||
-			data.type === 'anime_removed'
+			data.type === 'anime_removed' ||
+			data.type === 'queue_changed'
 		) {
 			getLibrary().then((newData) => setLibrary(newData ?? []));
 		}
@@ -112,6 +125,12 @@ const Library = () => {
 	const currentlyWatching = library.find(
 		(entry) => entry.status === 'watching',
 	);
+	const queue = library
+		.filter((entry) => entry.queue_position !== null)
+		.sort(
+			(a, b) =>
+				(a.queue_position ?? 0) - (b.queue_position ?? 0),
+		);
 
 	const onConfirmDelete = () =>
 		handleConfirmDelete(
@@ -130,10 +149,79 @@ const Library = () => {
 		);
 
 	const onRandomize = () => handleRandomize(library, currentlyWatching);
+	const onWatchNext = async () => {
+		const nextEntry = queue[0];
+		if (!nextEntry) {
+			toast.error('The queue is empty');
+			return;
+		}
+
+		setIsUpdatingQueue(true);
+		try {
+			if (currentlyWatching) {
+				await swapWatching(nextEntry.anime_id, 'completed');
+			} else {
+				await updateStatus(nextEntry.anime_id, 'watching');
+			}
+			await refreshLibrary();
+			toast.success(`Now watching ${getTitle(nextEntry.anime)}!`);
+		} catch {
+			toast.error('Could not start the next queued anime');
+		} finally {
+			setIsUpdatingQueue(false);
+		}
+	};
 	const onFilterChange = (nextFilter: LibraryStatus) => {
 		setFilter(nextFilter);
 		setCurrentPage(1);
 		scrollToTop();
+	};
+
+	const refreshLibrary = async () => {
+		const newData = await getLibrary();
+		setLibrary(Array.isArray(newData) ? newData : []);
+	};
+
+	const onAddToQueue = async (animeId: number) => {
+		setIsUpdatingQueue(true);
+		try {
+			await addToqueue(animeId);
+			await refreshLibrary();
+			toast.success('Added to queue');
+		} catch {
+			toast.error('Could not add anime to queue');
+		} finally {
+			setIsUpdatingQueue(false);
+		}
+	};
+
+	const onRemoveFromQueue = async (animeId: number) => {
+		setIsUpdatingQueue(true);
+		try {
+			await removeFromQueue(animeId);
+			await refreshLibrary();
+		} catch {
+			toast.error('Could not remove anime from queue');
+		} finally {
+			setIsUpdatingQueue(false);
+		}
+	};
+
+	const onReorderQueue = async (animeIds: number[]) => {
+		setIsUpdatingQueue(true);
+		try {
+			await reorderQueue(animeIds);
+			await refreshLibrary();
+		} catch {
+			toast.error('Could not reorder queue');
+			try {
+				await refreshLibrary();
+			} catch {
+				toast.error('Could not refresh the queue');
+			}
+		} finally {
+			setIsUpdatingQueue(false);
+		}
 	};
 
 	return (
@@ -178,36 +266,64 @@ const Library = () => {
 								{currentlyWatching?.anime.synopsis ??
 									'No synopsis available.'}
 							</p>
-							<button
-								onClick={onRandomize}
-								className='mt-4 w-fit px-6 py-2 rounded transition-colors'
-								style={{
-									border: '2px solid var(--color-primary)',
-									color: 'var(--color-primary)',
-									cursor: 'pointer',
-								}}
-								onMouseEnter={(e) => {
-									e.currentTarget.style.backgroundColor =
-										'var(--color-primary)';
-									e.currentTarget.style.color =
-										'var(--color-text-black)';
-								}}
-								onMouseLeave={(e) => {
-									e.currentTarget.style.backgroundColor =
-										'transparent';
-									e.currentTarget.style.color =
-										'var(--color-primary)';
-								}}>
-								Randomize Next
-							</button>
+							<div className='mt-4 flex flex-wrap gap-3'>
+								<button
+									type='button'
+									onClick={onWatchNext}
+									disabled={
+										queue.length === 0 || isUpdatingQueue
+									}
+									className='w-fit px-6 py-2 rounded transition-colors disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer'
+									style={{
+										border: '2px solid var(--color-primary)',
+										color: 'var(--color-primary)',
+									}}
+									onMouseEnter={(e) => {
+										e.currentTarget.style.backgroundColor =
+											'var(--color-primary)';
+										e.currentTarget.style.color =
+											'var(--color-text-black)';
+									}}
+									onMouseLeave={(e) => {
+										e.currentTarget.style.backgroundColor =
+											'transparent';
+										e.currentTarget.style.color =
+											'var(--color-primary)';
+									}}>
+									Next in Queue
+								</button>
+								<button
+									type='button'
+									onClick={onRandomize}
+									className='w-fit px-6 py-2 rounded transition-colors'
+									style={{
+										border: '2px solid var(--color-primary)',
+										color: 'var(--color-primary)',
+										cursor: 'pointer',
+									}}
+									onMouseEnter={(e) => {
+										e.currentTarget.style.backgroundColor =
+											'var(--color-primary)';
+										e.currentTarget.style.color =
+											'var(--color-text-black)';
+									}}
+									onMouseLeave={(e) => {
+										e.currentTarget.style.backgroundColor =
+											'transparent';
+										e.currentTarget.style.color =
+											'var(--color-primary)';
+									}}>
+									Randomize Next
+								</button>
+							</div>
 						</div>
 					</div>
 					<div className='w-full max-w-7xl mx-auto px-6 md:px-0 mt-4 md:mt-6'>
-						<div className='flex flex-col md:grid md:grid-cols-3 md:items-center w-full gap-4'>
-							<div className='flex items-center justify-between md:justify-start'>
-								<div className='flex items-center gap-3'>
+						<div className='grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-4 md:grid-cols-[auto_minmax(240px,1fr)_auto_auto]'>
+							<div className='col-start-1 row-start-1 flex items-center'>
+								<div className='flex min-w-0 items-center gap-3'>
 									<div
-										className='w-10 h-10 rounded-lg flex items-center justify-center'
+										className='w-10 h-10 shrink-0 rounded-lg flex items-center justify-center'
 										style={{
 											backgroundColor:
 												'var(--color-primary)',
@@ -235,12 +351,40 @@ const Library = () => {
 										</h1>
 									</div>
 								</div>
-								<div className='md:hidden relative flex justify-end'>
+							</div>
+
+							<div className='contents'>
+								<div className='col-start-1 row-start-2 min-w-0 md:col-start-2 md:row-start-1 md:w-full md:justify-self-end'>
+									<input
+										type='text'
+										value={librarySearchQuery}
+										onChange={(e) => {
+											setLibrarySearchQuery(
+												e.target.value,
+											);
+											setCurrentPage(1);
+										}}
+										placeholder='Search in library...'
+										className='w-full h-10 px-3 rounded-xl focus:outline-none focus:ring-2'
+										style={
+											{
+												backgroundColor:
+													'var(--color-bg-card)',
+												color: 'var(--color-text-white)',
+												'--tw-ring-color':
+													'var(--color-primary)',
+											} as React.CSSProperties
+										}
+									/>
+								</div>
+								<div className='relative col-start-2 row-start-1 flex justify-end md:hidden'>
 									<button
+										type='button'
+										aria-expanded={dropdownOpen}
 										onClick={() =>
 											setDropdownOpen(!dropdownOpen)
 										}
-										className='h-10 flex items-center justify-between px-2 rounded-lg text-sm font-medium transition-colors w-30'
+										className='h-10 flex items-center justify-between gap-2 px-3 rounded-lg text-sm font-medium transition-colors min-w-32'
 										style={{
 											backgroundColor:
 												'var(--color-bg-card)',
@@ -305,58 +449,62 @@ const Library = () => {
 										)}
 									</AnimatePresence>
 								</div>
-							</div>
-							<div className='w-full md:max-w-sm md:justify-self-center'>
-								<input
-									type='text'
-									value={librarySearchQuery}
-									onChange={(e) => {
-										setLibrarySearchQuery(e.target.value);
-										setCurrentPage(1);
-									}}
-									placeholder='Search in library...'
-									className='w-full h-10 px-3 rounded-xl focus:outline-none focus:ring-2'
-									style={
-										{
+								<div className='hidden md:col-start-4 md:row-start-1 md:block'>
+									<div
+										className='flex rounded-lg gap-1 overflow-hidden transition-all duration-700'
+										style={{
 											backgroundColor:
 												'var(--color-bg-card)',
-											color: 'var(--color-text-white)',
-											'--tw-ring-color':
-												'var(--color-primary)',
-										} as React.CSSProperties
-									}
-								/>
-							</div>
-							<div className='w-full md:w-auto md:justify-self-end'>
-								<div
-									className='hidden md:flex rounded-lg gap-1 overflow-hidden transition-all duration-700'
-									style={{
-										backgroundColor: 'var(--color-bg-card)',
-									}}>
-									{filters.map((f) => (
-										<button
-											key={f}
-											onClick={() => onFilterChange(f)}
-											className='h-10 px-4 rounded-md text-sm font-medium transition-colors whitespace-nowrap'
-											style={{
-												backgroundColor:
-													filter === f
-														? 'var(--color-primary)'
-														: 'transparent',
-												color:
-													filter === f
-														? 'var(--color-text-black)'
-														: 'var(--color-text-secondary)',
-											}}>
-											{f
-												.replace(/_/g, ' ')
-												.replace(/^\w/, (c) =>
-													c.toUpperCase(),
-												)}
-										</button>
-									))}
+										}}>
+										{filters.map((f) => (
+											<button
+												key={f}
+												onClick={() =>
+													onFilterChange(f)
+												}
+												className='h-10 px-4 rounded-md text-sm font-medium transition-colors whitespace-nowrap'
+												style={{
+													backgroundColor:
+														filter === f
+															? 'var(--color-primary)'
+															: 'transparent',
+													color:
+														filter === f
+															? 'var(--color-text-black)'
+															: 'var(--color-text-secondary)',
+												}}>
+												{f
+													.replace(/_/g, ' ')
+													.replace(/^\w/, (c) =>
+														c.toUpperCase(),
+													)}
+											</button>
+										))}
+									</div>
 								</div>
 							</div>
+
+							<button
+								type='button'
+								aria-label={`Open queue with ${queue.length} anime`}
+								onClick={() => setQueueModalOpen(true)}
+								className='col-start-2 row-start-2 flex h-10 w-full shrink-0 items-center justify-center gap-2 justify-self-stretch rounded-lg px-3 text-sm font-medium transition-opacity hover:opacity-80 md:col-start-3 md:row-start-1 md:w-auto md:justify-self-end'
+								style={{
+									backgroundColor: 'var(--color-bg-card)',
+									color: 'var(--color-primary)',
+								}}>
+								<BiAddToQueue aria-hidden='true' />
+								<span>Queue</span>
+								<span
+									className='rounded px-1.5 py-0.5 text-xs'
+									style={{
+										backgroundColor:
+											'var(--color-primary)',
+										color: 'var(--color-text-black)',
+									}}>
+									{queue.length}
+								</span>
+							</button>
 						</div>
 					</div>
 
@@ -392,6 +540,51 @@ const Library = () => {
 												{entry.anime.mean_score ??
 													'N/A'}
 											</div>
+										}
+										topRightOverlay={
+											entry.status === 'plan_to_watch' ? (
+												<button
+													type='button'
+													aria-label={
+														entry.queue_position !==
+														null
+															? `Queued at position ${entry.queue_position}`
+															: `Add ${getTitle(entry.anime)} to queue`
+													}
+													disabled={
+														isUpdatingQueue ||
+														entry.queue_position !==
+															null
+													}
+													className='flex items-center gap-1 absolute top-0 right-0 px-3 py-2 rounded text-sm font-bold transition-opacity disabled:cursor-default disabled:opacity-100'
+													style={{
+														backgroundColor:
+															entry.queue_position !==
+															null
+																? 'var(--color-success)'
+																: 'var(--color-primary-dark)',
+														color: 'var(--color-text-black)',
+													}}
+													onClick={() =>
+														onAddToQueue(
+															entry.anime_id,
+														)
+													}>
+													{entry.queue_position !==
+													null ? (
+														<>
+															<FaCheck aria-hidden='true' />
+															<span>
+																{
+																	entry.queue_position
+																}
+															</span>
+														</>
+													) : (
+														<BiAddToQueue className='text-xl' />
+													)}
+												</button>
+											) : null
 										}
 										footerContent={
 											<div className='w-full text-md rounded flex justify-between items-center'>
@@ -507,6 +700,15 @@ const Library = () => {
 						confirmLabel='Remove'
 						onClose={() => setDeleteDialogOpen(false)}
 						onConfirm={onConfirmDelete}
+					/>
+
+					<QueueModal
+						isOpen={queueModalOpen}
+						entries={queue}
+						isBusy={isUpdatingQueue}
+						onClose={() => setQueueModalOpen(false)}
+						onRemove={onRemoveFromQueue}
+						onReorder={onReorderQueue}
 					/>
 
 					{selectedEntry && (
