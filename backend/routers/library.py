@@ -159,6 +159,10 @@ async def swap_watching(request: SwapWatchingRequest, db: Session = Depends(get_
         old_entry.updated_by = current_user.id
 
     new_entry = db.query(LibraryEntry).filter(LibraryEntry.anime_id == request.new_watching_id).first()
+    was_queued = new_entry.queue_position is not None
+    if was_queued:
+        new_entry.queue_position = None
+        compact_queue(db)
     new_entry.status = LibraryStatus.watching
     new_entry.updated_by = current_user.id
 
@@ -166,6 +170,8 @@ async def swap_watching(request: SwapWatchingRequest, db: Session = Depends(get_
     await manager.broadcast({"type": "status_changed", "anime_id": request.new_watching_id, "status": "watching"})
     if old_entry:
         await manager.broadcast({"type": "status_changed", "anime_id": old_entry.anime_id, "status": request.old_anime_new_status})
+    if was_queued:
+        await manager.broadcast({"type": "queue_changed"})
     return {"detail": "Swapped"}
 
 class UserDataRequest(BaseModel):

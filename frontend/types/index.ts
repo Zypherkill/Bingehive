@@ -37,6 +37,7 @@ export interface LibraryEntryFull {
 	updated_by: string;
 	created_at: string;
 	updated_at: string;
+	queue_position: number | null;
 	anime: {
 		id: number;
 		title: string;

@@ -170,8 +170,8 @@ export const AnimeModal = ({ entry, animeId, mode, onClose }: Props) => {
 				<button
 					onClick={onClose}
 					className='absolute top-2 right-2 w-7 h-7 rounded-full flex items-center justify-center text-gray-400 hover:text-white transition-colors z-999'
-					style={{ backgroundColor: 'var(--color-danger)' }}>
-					<FaTimes size={12} />
+					>
+					<FaTimes size={16} />
 				</button>
 				{isLoading ? (
 					<div className='flex items-center flex-col justify-center w-full h-screen md:h-120'>
