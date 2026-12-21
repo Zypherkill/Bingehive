@@ -46,6 +46,7 @@ class LibraryEntry(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_by = Column(UUID(as_uuid=True), ForeignKey("users.id"))
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+    queue_position = Column(Integer, nullable=True)
 
 class UserAnimeData(Base):
     __tablename__ = "user_anime_data"
