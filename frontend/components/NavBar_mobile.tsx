@@ -39,7 +39,7 @@ export const NavBarMobile = () => {
 							: 'var(--color-text-secondary)',
 					}}>
 					<FaSearch className='w-5 h-5 mb-1' />
-					<span className='text-xs font-medium'>Explore</span>
+					<span className='text-xs font-medium'>Discover</span>
 				</Link>
 				<Link
 					href='/add'

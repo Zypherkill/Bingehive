@@ -56,7 +56,7 @@ export const NavBar = () => {
 							color: 'var(--color-primary)',
 							borderColor: 'var(--color-primary)',
 						}}>
-						Explore
+						Discover
 					</Link>
 
 					<Link
