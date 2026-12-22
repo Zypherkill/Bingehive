@@ -274,7 +274,7 @@ const Library = () => {
 									}
 									aria-label='Watch next in queue'
 									title='Watch next in queue'
-									className='h-10 w-10 rounded-lg transition-colors disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer flex items-center justify-center'
+									className='h-10 w-10 rounded-lg transition-colors disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer flex items-center justify-center hover:opacity-80'
 									style={{
 										backgroundColor: 'var(--color-bg-card)',
 										color: 'var(--color-primary)',
@@ -286,7 +286,7 @@ const Library = () => {
 									onClick={onRandomize}
 									aria-label='Randomize next'
 									title='Randomize next'
-									className='h-10 w-10 rounded-lg transition-colors cursor-pointer flex items-center justify-center'
+									className='h-10 w-10 rounded-lg transition-colors cursor-pointer flex items-center justify-center hover:opacity-80'
 									style={{
 										backgroundColor: 'var(--color-bg-card)',
 										color: 'var(--color-primary)',
@@ -298,7 +298,7 @@ const Library = () => {
 									aria-label={`Open queue with ${queue.length} anime`}
 									title='Open queue'
 									onClick={() => setQueueModalOpen(true)}
-									className='relative h-10 w-10 rounded-lg transition-opacity hover:opacity-80 flex items-center justify-center'
+									className='relative h-10 w-10 rounded-lg transition-opacity cursor-pointer flex items-center justify-center hover:opacity-80'
 									style={{
 										backgroundColor: 'var(--color-bg-card)',
 										color: 'var(--color-primary)',
@@ -363,12 +363,10 @@ const Library = () => {
 							}}
 							placeholder='Search in library...'
 							className='w-full max-w-md h-10 px-3 rounded-xl focus:ring-2 md:justify-self-end col-start-1 md:col-start-2 justify-self-start'
-							style={
-								{
-									backgroundColor: 'var(--color-bg-card)',
-									color: 'var(--color-text-white)',
-								}
-							}
+							style={{
+								backgroundColor: 'var(--color-bg-card)',
+								color: 'var(--color-text-white)',
+							}}
 						/>
 
 						<div className='relative col-start-2 row-start-2 flex justify-start md:hidden'>
@@ -522,12 +520,25 @@ const Library = () => {
 																? 'var(--color-success)'
 																: 'var(--color-primary-dark)',
 														color: 'var(--color-text-black)',
+														cursor: 'pointer',
 													}}
 													onClick={() =>
 														onAddToQueue(
 															entry.anime_id,
 														)
-													}>
+													}
+													onMouseEnter={(e: any) =>
+														(e.currentTarget.style.backgroundColor =
+															'var(--color-primary-light)')
+													}
+													onMouseLeave={(e: any) =>
+														(e.currentTarget.style.backgroundColor =
+															entry.queue_position !==
+															null
+																? 'var(--color-success)'
+																: 'var(--color-primary-dark)')
+													}
+													>
 													{entry.queue_position !==
 													null ? (
 														<>
