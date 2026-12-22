@@ -19,7 +19,7 @@ import { getTitle } from '@/utils/utils';
 import { useAuthStore } from '@/store/authStore';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { QueueModal } from '@/components/QueueModal';
-import { IoRemove } from 'react-icons/io5';
+import { IoPlaySkipForward, IoRemove, IoShuffle } from 'react-icons/io5';
 import { AnimeModal } from '@/components/AnimeModal';
 import { useLibrarySocket } from '@/hooks/useLibrarySocket';
 import toast from 'react-hot-toast';
@@ -103,7 +103,9 @@ const Library = () => {
 		})
 		.filter((entry) => {
 			if (searchQuery) {
-				return getTitle(entry.anime).toLowerCase().includes(searchQuery);
+				return getTitle(entry.anime)
+					.toLowerCase()
+					.includes(searchQuery);
 			} else {
 				return true;
 			}
@@ -127,10 +129,7 @@ const Library = () => {
 	);
 	const queue = library
 		.filter((entry) => entry.queue_position !== null)
-		.sort(
-			(a, b) =>
-				(a.queue_position ?? 0) - (b.queue_position ?? 0),
-		);
+		.sort((a, b) => (a.queue_position ?? 0) - (b.queue_position ?? 0));
 
 	const onConfirmDelete = () =>
 		handleConfirmDelete(
@@ -266,192 +265,142 @@ const Library = () => {
 								{currentlyWatching?.anime.synopsis ??
 									'No synopsis available.'}
 							</p>
-							<div className='mt-4 flex flex-wrap gap-3'>
+							<div className='mt-4 flex flex-wrap gap-2'>
 								<button
 									type='button'
 									onClick={onWatchNext}
 									disabled={
 										queue.length === 0 || isUpdatingQueue
 									}
-									className='w-fit px-6 py-2 rounded transition-colors disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer'
+									aria-label='Watch next in queue'
+									title='Watch next in queue'
+									className='h-10 w-10 rounded-lg transition-colors disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer flex items-center justify-center'
 									style={{
-										border: '2px solid var(--color-primary)',
+										backgroundColor: 'var(--color-bg-card)',
 										color: 'var(--color-primary)',
-									}}
-									onMouseEnter={(e) => {
-										e.currentTarget.style.backgroundColor =
-											'var(--color-primary)';
-										e.currentTarget.style.color =
-											'var(--color-text-black)';
-									}}
-									onMouseLeave={(e) => {
-										e.currentTarget.style.backgroundColor =
-											'transparent';
-										e.currentTarget.style.color =
-											'var(--color-primary)';
 									}}>
-									Next in Queue
+									<IoPlaySkipForward size={18} />
 								</button>
 								<button
 									type='button'
 									onClick={onRandomize}
-									className='w-fit px-6 py-2 rounded transition-colors'
+									aria-label='Randomize next'
+									title='Randomize next'
+									className='h-10 w-10 rounded-lg transition-colors cursor-pointer flex items-center justify-center'
 									style={{
-										border: '2px solid var(--color-primary)',
+										backgroundColor: 'var(--color-bg-card)',
 										color: 'var(--color-primary)',
-										cursor: 'pointer',
-									}}
-									onMouseEnter={(e) => {
-										e.currentTarget.style.backgroundColor =
-											'var(--color-primary)';
-										e.currentTarget.style.color =
-											'var(--color-text-black)';
-									}}
-									onMouseLeave={(e) => {
-										e.currentTarget.style.backgroundColor =
-											'transparent';
-										e.currentTarget.style.color =
-											'var(--color-primary)';
 									}}>
-									Randomize Next
+									<IoShuffle size={18} />
+								</button>
+								<button
+									type='button'
+									aria-label={`Open queue with ${queue.length} anime`}
+									title='Open queue'
+									onClick={() => setQueueModalOpen(true)}
+									className='relative h-10 w-10 rounded-lg transition-opacity hover:opacity-80 flex items-center justify-center'
+									style={{
+										backgroundColor: 'var(--color-bg-card)',
+										color: 'var(--color-primary)',
+									}}>
+									<BiAddToQueue
+										aria-hidden='true'
+										size={20}
+									/>
+									<span
+										className='absolute -top-1 -right-1 rounded px-1 py-0 text-[10px] leading-4 min-w-4 text-center'
+										style={{
+											backgroundColor:
+												'var(--color-primary)',
+											color: 'var(--color-text-black)',
+										}}>
+										{queue.length}
+									</span>
 								</button>
 							</div>
 						</div>
 					</div>
-					<div className='w-full max-w-7xl mx-auto px-6 md:px-0 mt-4 md:mt-6'>
-						<div className='grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-4 md:grid-cols-[auto_minmax(240px,1fr)_auto_auto]'>
-							<div className='col-start-1 row-start-1 flex items-center'>
-								<div className='flex min-w-0 items-center gap-3'>
-									<div
-										className='w-10 h-10 shrink-0 rounded-lg flex items-center justify-center'
-										style={{
-											backgroundColor:
-												'var(--color-primary)',
-										}}>
-										<FaFilm
-											style={{
-												color: 'var(--color-text-black)',
-											}}
-										/>
-									</div>
-									<div>
-										<p
-											className='text-xs uppercase tracking-wider'
-											style={{
-												color: 'var(--color-text-secondary)',
-											}}>
-											Our Sanctuary
-										</p>
-										<h1
-											className='text-2xl font-bold'
-											style={{
-												color: 'var(--color-text-white)',
-											}}>
-											Library
-										</h1>
-									</div>
-								</div>
-							</div>
 
-							<div className='contents'>
-								<div className='col-start-1 row-start-2 min-w-0 md:col-start-2 md:row-start-1 md:w-full md:justify-self-end'>
-									<input
-										type='text'
-										value={librarySearchQuery}
-										onChange={(e) => {
-											setLibrarySearchQuery(
-												e.target.value,
-											);
-											setCurrentPage(1);
+					<div className='mt-4 max-w-7xl grid w-full grid-cols-[minmax(0,1fr)_auto] gap-4 md:grid-cols-[auto_minmax(240px,1fr)_auto_auto] items-center px-6 md:px-0'>
+						<div className='col-start-1 row-start-1 flex items-center'>
+							<div className='flex min-w-0 items-center gap-3'>
+								<div
+									className='w-10 h-10 shrink-0 rounded-lg flex items-center justify-center'
+									style={{
+										backgroundColor: 'var(--color-primary)',
+									}}>
+									<FaFilm
+										style={{
+											color: 'var(--color-text-black)',
 										}}
-										placeholder='Search in library...'
-										className='w-full h-10 px-3 rounded-xl focus:outline-none focus:ring-2'
-										style={
-											{
-												backgroundColor:
-													'var(--color-bg-card)',
-												color: 'var(--color-text-white)',
-												'--tw-ring-color':
-													'var(--color-primary)',
-											} as React.CSSProperties
-										}
 									/>
 								</div>
-								<div className='relative col-start-2 row-start-1 flex justify-end md:hidden'>
-									<button
-										type='button'
-										aria-expanded={dropdownOpen}
-										onClick={() =>
-											setDropdownOpen(!dropdownOpen)
-										}
-										className='h-10 flex items-center justify-between gap-2 px-3 rounded-lg text-sm font-medium transition-colors min-w-32'
+								<div>
+									<p
+										className='text-xs uppercase tracking-wider'
 										style={{
-											backgroundColor:
-												'var(--color-bg-card)',
-											color: 'var(--color-text-primary)',
+											color: 'var(--color-text-secondary)',
 										}}>
-										{filter
-											.replace(/_/g, ' ')
-											.replace(/^\w/, (c) =>
-												c.toUpperCase(),
-											)}
-										<motion.div
-											animate={{
-												rotate: dropdownOpen ? 180 : 0,
-											}}
-											transition={{ duration: 0.2 }}>
-											<FaChevronDown size={12} />
-										</motion.div>
-									</button>
-
-									<AnimatePresence>
-										{dropdownOpen && (
-											<motion.div
-												initial={{ opacity: 0, y: -10 }}
-												animate={{ opacity: 1, y: 0 }}
-												exit={{ opacity: 0, y: -10 }}
-												transition={{ duration: 0.2 }}
-												className='absolute top-full mt-0.5 right-0 rounded-lg overflow-hidden z-50 w-30'
-												style={{
-													backgroundColor:
-														'var(--color-bg-card)',
-												}}>
-												{filters.map((f) => (
-													<button
-														key={f}
-														onClick={() => {
-															onFilterChange(f);
-															setDropdownOpen(
-																false,
-															);
-														}}
-														className='flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-sm font-medium transition-colors w-full'
-														style={{
-															backgroundColor:
-																filter === f
-																	? 'var(--color-primary)'
-																	: 'transparent',
-															color:
-																filter === f
-																	? 'var(--color-text-black)'
-																	: 'var(--color-text-secondary)',
-														}}>
-														{f
-															.replace(/_/g, ' ')
-															.replace(
-																/^\w/,
-																(c) =>
-																	c.toUpperCase(),
-															)}
-													</button>
-												))}
-											</motion.div>
-										)}
-									</AnimatePresence>
+										Our Sanctuary
+									</p>
+									<h1
+										className='text-2xl font-bold'
+										style={{
+											color: 'var(--color-text-white)',
+										}}>
+										Library
+									</h1>
 								</div>
-								<div className='hidden md:col-start-4 md:row-start-1 md:block'>
-									<div
-										className='flex rounded-lg gap-1 overflow-hidden transition-all duration-700'
+							</div>
+						</div>
+
+						<input
+							type='text'
+							value={librarySearchQuery}
+							onChange={(e) => {
+								setLibrarySearchQuery(e.target.value);
+								setCurrentPage(1);
+							}}
+							placeholder='Search in library...'
+							className='w-full max-w-md h-10 px-3 rounded-xl focus:ring-2 md:justify-self-end col-start-1 md:col-start-2 justify-self-start'
+							style={
+								{
+									backgroundColor: 'var(--color-bg-card)',
+									color: 'var(--color-text-white)',
+								}
+							}
+						/>
+
+						<div className='relative col-start-2 row-start-2 flex justify-start md:hidden'>
+							<button
+								type='button'
+								aria-expanded={dropdownOpen}
+								onClick={() => setDropdownOpen(!dropdownOpen)}
+								className='h-10 flex items-center justify-between gap-2 px-3 rounded-lg text-sm font-medium transition-colors min-w-32'
+								style={{
+									backgroundColor: 'var(--color-bg-card)',
+									color: 'var(--color-text-primary)',
+								}}>
+								{filter
+									.replace(/_/g, ' ')
+									.replace(/^\w/, (c) => c.toUpperCase())}
+								<motion.div
+									animate={{
+										rotate: dropdownOpen ? 180 : 0,
+									}}
+									transition={{ duration: 0.2 }}>
+									<FaChevronDown size={12} />
+								</motion.div>
+							</button>
+
+							<AnimatePresence>
+								{dropdownOpen && (
+									<motion.div
+										initial={{ opacity: 0, y: -10 }}
+										animate={{ opacity: 1, y: 0 }}
+										exit={{ opacity: 0, y: -10 }}
+										transition={{ duration: 0.2 }}
+										className='absolute top-full mt-0.5 right-0 rounded-lg overflow-hidden z-50 w-30'
 										style={{
 											backgroundColor:
 												'var(--color-bg-card)',
@@ -459,10 +408,11 @@ const Library = () => {
 										{filters.map((f) => (
 											<button
 												key={f}
-												onClick={() =>
-													onFilterChange(f)
-												}
-												className='h-10 px-4 rounded-md text-sm font-medium transition-colors whitespace-nowrap'
+												onClick={() => {
+													onFilterChange(f);
+													setDropdownOpen(false);
+												}}
+												className='flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-sm font-medium transition-colors w-full'
 												style={{
 													backgroundColor:
 														filter === f
@@ -480,31 +430,39 @@ const Library = () => {
 													)}
 											</button>
 										))}
-									</div>
-								</div>
-							</div>
-
-							<button
-								type='button'
-								aria-label={`Open queue with ${queue.length} anime`}
-								onClick={() => setQueueModalOpen(true)}
-								className='col-start-2 row-start-2 flex h-10 w-full shrink-0 items-center justify-center gap-2 justify-self-stretch rounded-lg px-3 text-sm font-medium transition-opacity hover:opacity-80 md:col-start-3 md:row-start-1 md:w-auto md:justify-self-end'
+									</motion.div>
+								)}
+							</AnimatePresence>
+						</div>
+						<div className='hidden md:col-start-4 md:row-start-1 md:block'>
+							<div
+								className='flex rounded-lg gap-1 overflow-hidden transition-all duration-700'
 								style={{
 									backgroundColor: 'var(--color-bg-card)',
-									color: 'var(--color-primary)',
 								}}>
-								<BiAddToQueue aria-hidden='true' />
-								<span>Queue</span>
-								<span
-									className='rounded px-1.5 py-0.5 text-xs'
-									style={{
-										backgroundColor:
-											'var(--color-primary)',
-										color: 'var(--color-text-black)',
-									}}>
-									{queue.length}
-								</span>
-							</button>
+								{filters.map((f) => (
+									<button
+										key={f}
+										onClick={() => onFilterChange(f)}
+										className='h-10 px-4 rounded-md text-sm font-medium transition-colors whitespace-nowrap'
+										style={{
+											backgroundColor:
+												filter === f
+													? 'var(--color-primary)'
+													: 'transparent',
+											color:
+												filter === f
+													? 'var(--color-text-black)'
+													: 'var(--color-text-secondary)',
+										}}>
+										{f
+											.replace(/_/g, ' ')
+											.replace(/^\w/, (c) =>
+												c.toUpperCase(),
+											)}
+									</button>
+								))}
+							</div>
 						</div>
 					</div>
 
