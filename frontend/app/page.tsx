@@ -119,7 +119,7 @@ const Login = () => {
 									duration: 1,
 									repeat: Infinity,
 								}}>
-								<FaSpinner size={16} />
+								<FaSpinner size={24} />
 							</motion.div>
 						) : null}
 						<span>{isLoading ? '' : 'Login'}</span>
