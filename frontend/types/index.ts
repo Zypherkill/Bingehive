@@ -77,4 +77,5 @@ export type LibraryStatus =
 	| 'completed'
 	| 'plan_to_watch'
 	| 'dropped'
+	| 'airing'
 	| 'on_hold';

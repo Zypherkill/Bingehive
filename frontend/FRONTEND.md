@@ -104,7 +104,7 @@ Opens when clicking an anime card. Has two modes:
 
 **Library mode** (`mode='library'`)
 - Full anime details from MAL API
-- Status selector (watching/plan_to_watch/completed/on_hold/dropped)
+- Status selector (watching/plan_to_watch/completed/on_hold/airing/dropped)
 - Personal rating slider (0–10, 0.5 steps) with star indicator — saves automatically
 - Private notes — saves automatically
 - Streaming links via AniList
@@ -133,6 +133,7 @@ Custom hook that opens a WebSocket connection to `ws://127.0.0.1:8000/ws/library
 | `anime_removed` | Someone removed an anime |
 | `status_changed` | Someone changed a watch status |
 | `userdata_changed` | Someone updated rating/notes |
+| `queue_updated` | Someone updated queue status |
 
 Used in both `library/page.tsx` and `search/page.tsx` to keep UI in sync in real time.
 

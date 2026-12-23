@@ -112,7 +112,7 @@ The shared library — one row per anime.
 |---|---|---|
 | id | uuid (PK) | |
 | anime_id | integer, unique (FK → anime.id) | |
-| status | enum | watching / completed / plan_to_watch / dropped / on_hold |
+| status | enum | watching / completed / plan_to_watch / dropped / on_hold /airing |
 | added_by | uuid (FK → users.id) | |
 | updated_by | uuid (FK → users.id) | |
 | created_at | timestamptz | |
@@ -182,6 +182,10 @@ Tokens expire after 60 minutes. Login is rate limited to 5 requests/minute per I
 | PATCH | `/library/{id}/userdata` | Update personal rating/notes |
 | GET | `/library/{id}/userdata` | Get personal rating/notes |
 | DELETE | `/library/{id}` | Remove anime from library |
+| POST | `/library/queue/{id}` | Add anime to queue |
+| DELETE | `/library/queue/{id}` | Remove anime from queue |
+| PATCH | `/library/queue/reorder` | Change order in queue |
+
 
 **Add anime:**
 ```json

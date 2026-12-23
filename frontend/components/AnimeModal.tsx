@@ -251,6 +251,7 @@ export const AnimeModal = ({ entry, animeId, mode, onClose }: Props) => {
 												'plan_to_watch',
 												'completed',
 												'on_hold',
+												'airing',
 												'dropped',
 											] as LibraryStatus[]
 										).map((s) => (
@@ -601,6 +602,7 @@ export const AnimeModal = ({ entry, animeId, mode, onClose }: Props) => {
 											'completed',
 											'plan_to_watch',
 											'on_hold',
+											'airing',
 											'dropped',
 										] as LibraryStatus[]
 									).map((s) => (
@@ -634,6 +636,7 @@ export const AnimeModal = ({ entry, animeId, mode, onClose }: Props) => {
 											'plan_to_watch',
 											'completed',
 											'on_hold',
+											'airing',
 											'dropped',
 										] as LibraryStatus[]
 									).map((s) => (

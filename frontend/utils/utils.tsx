@@ -6,6 +6,7 @@ export const statusColor: Record<string, string> = {
 	completed: 'text-green-400',
 	dropped: 'text-red-400',
 	on_hold: 'text-orange-400',
+	airing: 'text-pink-600',
 };
 
 export const statusBgColor: Record<string, string> = {
@@ -14,6 +15,7 @@ export const statusBgColor: Record<string, string> = {
 	completed: '#4ade80',
 	dropped: '#f87171',
 	on_hold: '#fb923c',
+	airing: '#3b82f6',
 };
 
 export const getTitle = (anime: {
