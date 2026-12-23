@@ -322,7 +322,7 @@ const Library = () => {
 						</div>
 					</div>
 
-					<div className='mt-4 max-w-7xl grid w-full grid-cols-[minmax(0,1fr)_auto] gap-6 md:grid-cols-[auto_minmax(240px,1fr)_auto_auto] items-center px-6 md:px-0'>
+					<div className='mt-4 max-w-7xl grid w-full grid-cols-[minmax(0,1fr)_auto] gap-2 md:grid-cols-[auto_minmax(240px,1fr)_auto_auto] items-center px-6 md:px-0'>
 						<div className='col-start-1 row-start-1 flex items-center'>
 							<div className='flex min-w-0 items-center gap-3'>
 								<div
@@ -363,7 +363,7 @@ const Library = () => {
 								setCurrentPage(1);
 							}}
 							placeholder='Search in library...'
-							className='w-full max-w-sm h-10 px-3 rounded-xl md:justify-self-end col-start-1 md:col-start-2 justify-self-start focus:outline-none focus:ring-2'
+							className='w-full max-w-sm h-10 px-3 rounded-xl justify-self-end col-start-1 md:col-start-2 focus:outline-none focus:ring-2'
 							style={
 								{
 									backgroundColor: 'var(--color-bg-card)',
