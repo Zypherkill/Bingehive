@@ -35,6 +35,7 @@ class LibraryStatus(str, enum.Enum):
     plan_to_watch = "plan_to_watch"
     dropped = "dropped"
     on_hold = "on_hold"
+    airing = "airing"
 
 class LibraryEntry(Base):
     __tablename__ = "library_entries"

@@ -58,6 +58,7 @@ const Library = () => {
 		'plan_to_watch',
 		'completed',
 		'on_hold',
+		'airing',
 		'dropped',
 	];
 
@@ -362,11 +363,14 @@ const Library = () => {
 								setCurrentPage(1);
 							}}
 							placeholder='Search in library...'
-							className='w-full max-w-sm h-10 px-3 rounded-xl focus:ring-2 md:justify-self-end col-start-1 md:col-start-2 justify-self-start'
-							style={{
-								backgroundColor: 'var(--color-bg-card)',
-								color: 'var(--color-text-white)',
-							}}
+							className='w-full max-w-sm h-10 px-3 rounded-xl md:justify-self-end col-start-1 md:col-start-2 justify-self-start focus:outline-none focus:ring-2'
+							style={
+								{
+									backgroundColor: 'var(--color-bg-card)',
+									color: 'var(--color-text-white)',
+									'--tw-ring-color': 'var(--color-primary)',
+								} as React.CSSProperties
+							}
 						/>
 
 						<div className='relative col-start-2 row-start-2 flex justify-start md:hidden'>
@@ -537,8 +541,7 @@ const Library = () => {
 															null
 																? 'var(--color-success)'
 																: 'var(--color-primary-dark)')
-													}
-													>
+													}>
 													{entry.queue_position !==
 													null ? (
 														<>
